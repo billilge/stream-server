@@ -9,6 +9,7 @@ springdocVersion = "3.1.1"
 awsSdkVersion = "2.54.15"
 firebaseAdminVersion = "9.11.0"
 poiVersion = "5.5.1"
+bucket4jVersion = "8.23.0"
 
 [libraries]
 # BOMs — import as `platform(...)` in modules that don't apply the Boot plugin directly
@@ -64,6 +65,10 @@ awsS3 = { module = "software.amazon.awssdk:s3" }
 poiOoxml = { module = "org.apache.poi:poi-ooxml", version.ref = "poiVersion" }
 
 firebaseAdmin = { module = "com.google.firebase:firebase-admin", version.ref = "firebaseAdminVersion" }
+
+# rate limit — 토큰 버킷. core와 lettuce는 버전이 다르면 기동 때 NoSuchMethodError가 나므로 한 ref로 묶는다
+bucket4jCore = { module = "com.bucket4j:bucket4j_jdk17-core", version.ref = "bucket4jVersion" }
+bucket4jLettuce = { module = "com.bucket4j:bucket4j_jdk17-lettuce", version.ref = "bucket4jVersion" }
 
 # Thymeleaf — 메일 본문 HTML 템플릿용 (버전은 springBootDependenciesBom이 관리)
 thymeleaf = { module = "org.thymeleaf:thymeleaf" }

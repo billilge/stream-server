@@ -9,4 +9,6 @@ dependencies {
 
     implementation(platform(libs.springBootDependenciesBom))
     implementation(libs.springBootStarterDataRedis)
+    implementation(libs.bucket4jCore)
+    implementation(libs.bucket4jLettuce)
 }
