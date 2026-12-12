@@ -25,11 +25,13 @@ core/
 └── domain/{모듈}                   # domain/{도메인}/{domain|repository|service|service.impl}, impl만 비공개
 gateway/
 ├── auth                           # Spring Security, JWT
-└── logging                        # MDC 필터, access log
+├── logging                        # MDC 필터, access log
+└── ratelimit                      # 요청 한도 필터 (yml 경로 규칙, 429)
 infrastructure/
 ├── db                             # JPA Entity, RepositoryImpl, Flyway (MySQL)
 ├── client                         # 외부 API 클라이언트 구현
-└── outbox                         # 아웃박스 릴레이 (폴러·재발행)
+├── outbox                         # 아웃박스 릴레이 (폴러·재발행)
+└── redis                          # Redis 연결, RateLimiter 구현 (Bucket4j)
 ```
 
 도메인 간 경계는 Gradle(컴파일 타임)로, 도메인 내부 `service.impl` 경계는 ArchUnit 테스트(CI)로 강제한다. `service.impl` 안의 클래스는 모두 package-private으로 둔다.
