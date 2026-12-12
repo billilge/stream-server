@@ -1,3 +1,4 @@
+# 서버는 Valkey(Redis 호환)다. 프로토콜이 같아 Spring Data Redis·Lettuce 설정을 그대로 쓴다
 spring:
   data:
     redis:
