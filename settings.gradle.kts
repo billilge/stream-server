@@ -15,6 +15,7 @@ include(
     "core:domain:member",
     "gateway:auth",
     "gateway:logging",
+    "gateway:ratelimit",
     "infrastructure:db",
     "infrastructure:client",
     "infrastructure:outbox",

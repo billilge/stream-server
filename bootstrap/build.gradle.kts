@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":api:ai-api"))
     implementation(project(":gateway:auth"))
     implementation(project(":gateway:logging"))
+    implementation(project(":gateway:ratelimit"))
     implementation(project(":infrastructure:db"))
     implementation(project(":infrastructure:client"))
     implementation(project(":infrastructure:outbox"))

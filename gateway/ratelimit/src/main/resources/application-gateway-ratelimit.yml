@@ -1,0 +1,34 @@
+# 경로별 요청 한도. 각 한도는 첫 요청부터 period가 지나면 한 번에 다시 채운다.
+# 규칙을 더하거나 빼면 해당 API의 -Api 인터페이스 @ApiErrorCode(RATE_LIMIT_EXCEEDED)도 함께 고친다.
+# 한도를 바꿔도 Redis에 이미 있는 버킷은 만료될 때까지 옛 한도를 쓴다.
+rate-limit:
+  enabled: ${RATE_LIMIT_ENABLED:true}
+  rules:
+    # 질문마다 LLM 토큰이 든다
+    chat-message:
+      method: POST
+      path: /v1/app/chat/messages
+      key: MEMBER
+      limits:
+        - capacity: 10
+          period: 1m
+        - capacity: 100
+          period: 1d
+    # 비밀번호 대입을 막는다
+    admin-login:
+      method: POST
+      path: /v1/admin/auth/login
+      key: IP
+      limits:
+        - capacity: 5
+          period: 1m
+        - capacity: 30
+          period: 1h
+    # 교내 와이파이는 학생들이 공인 IP 하나를 같이 써서 넉넉하게 둔다
+    oauth-login:
+      method: POST
+      path: /v1/auth/login/*
+      key: IP
+      limits:
+        - capacity: 60
+          period: 1m
