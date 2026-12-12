@@ -24,11 +24,3 @@ rate-limit:
           period: 1m
         - capacity: 30
           period: 1h
-    # 교내 와이파이는 학생들이 공인 IP 하나를 같이 써서 넉넉하게 둔다
-    oauth-login:
-      method: POST
-      path: /v1/auth/login/*
-      key: IP
-      limits:
-        - capacity: 60
-          period: 1m
