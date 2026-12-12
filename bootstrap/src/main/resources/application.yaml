@@ -7,3 +7,4 @@ spring:
       - classpath:application-common-api.yml
       - classpath:application-infrastructure-db.yml
       - classpath:application-infrastructure-client.yml
+      - classpath:application-infrastructure-redis.yml

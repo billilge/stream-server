@@ -29,6 +29,7 @@ springBootStarterFlyway = { module = "org.springframework.boot:spring-boot-start
 springBootStarterJackson = { module = "org.springframework.boot:spring-boot-starter-jackson" }
 springBootStarterLogging = { module = "org.springframework.boot:spring-boot-starter-logging" }
 springBootStarterMail = { module = "org.springframework.boot:spring-boot-starter-mail" }
+springBootStarterDataRedis = { module = "org.springframework.boot:spring-boot-starter-data-redis" }
 springBootStarterTest = { module = "org.springframework.boot:spring-boot-starter-test" }
 springBootStarterSecurityTest = { module = "org.springframework.boot:spring-boot-starter-security-test" }
 springBootStarterDataJpaTest = { module = "org.springframework.boot:spring-boot-starter-data-jpa-test" }

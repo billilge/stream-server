@@ -18,4 +18,5 @@ include(
     "infrastructure:db",
     "infrastructure:client",
     "infrastructure:outbox",
+    "infrastructure:redis",
 )

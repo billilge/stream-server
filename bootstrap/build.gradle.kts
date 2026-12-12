@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":infrastructure:db"))
     implementation(project(":infrastructure:client"))
     implementation(project(":infrastructure:outbox"))
+    implementation(project(":infrastructure:redis"))
     implementation(project(":core:common"))
 
     implementation(platform(libs.springBootDependenciesBom))
