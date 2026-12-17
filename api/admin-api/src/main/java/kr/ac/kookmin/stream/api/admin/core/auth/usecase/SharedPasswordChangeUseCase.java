@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 운영진 공용 비밀번호를 바꾼다. 현재 비밀번호가 맞을 때만 새 비밀번호의 해시로 덮어쓴다.
- * 이미 발급된 토큰은 만료될 때까지 그대로 쓸 수 있다.
+ * 이미 발급된 토큰은 그대로 쓸 수 있고, 리프레시 토큰으로 계속 재발급받을 수 있다.
  */
 @Component
 @RequiredArgsConstructor
