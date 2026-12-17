@@ -41,7 +41,7 @@ public interface AppAuthApi {
     @Operation(summary = "토큰 재발급",
         description = """
             리프레시 토큰으로 새 accessToken과 새 refreshToken을 받는다. 요청에 쓴 refreshToken은 지워지므로 응답의 값으로 바꿔 저장한다.
-            role·학생회 부서는 회원 정보에서 다시 읽는다. 리프레시 토큰은 발급 후 14일 동안 쓸 수 있다.
+            role·학생회 부서는 회원 정보에서 다시 읽는다. 리프레시 토큰은 발급 후 기본 14일 동안 쓸 수 있다(JWT_REFRESH_TOKEN_EXPIRY).
             없거나 만료됐거나 이미 쓴 토큰, 탈퇴한 회원은 모두 INVALID_REFRESH_TOKEN이며 다시 로그인해야 한다.
             여러 요청이 동시에 401을 받아도 재발급은 한 번만 부른다. 같은 토큰으로 두 번 부르면 뒤의 요청은 실패한다.
             Authorization 헤더는 보지 않는다.""")
