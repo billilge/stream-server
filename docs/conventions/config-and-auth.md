@@ -34,6 +34,7 @@ jwt:
   secret-key: ${JWT_SECRET_KEY}
   issuer: ${JWT_ISSUER}
   access-token-expiry: ${JWT_ACCESS_TOKEN_EXPIRY:3600000}
+  refresh-token-expiry: ${JWT_REFRESH_TOKEN_EXPIRY:14d}
 ```
 
 - 기본값(`${VAR:default}`)이 있으면 `.env.example`에도 동일 값을 예시로 기재한다.
@@ -83,7 +84,7 @@ public enum Department {
 
 ### 4-1. 토큰 claim
 
-Access Token(HS256) 단일 발급. 테넌트 claim은 없다.
+로그인하면 Access Token(HS256)과 Refresh Token을 함께 발급한다. 아래 claim은 Access Token의 것이며, 테넌트 claim은 없다.
 
 | Claim | 타입 | 설명 |
 | --- | --- | --- |
@@ -92,6 +93,13 @@ Access Token(HS256) 단일 발급. 테넌트 claim은 없다.
 | `iat` / `exp` | Instant | 발급·만료 |
 | `roles` | List\<String\> | `Role.name()` 목록 (`STUDENT` 또는 `ADMIN`) |
 | `departments` | List\<String\> | `Department.name()` 목록. **`ADMIN`만 채워지며, `STUDENT`는 빈 배열** |
+
+**Refresh Token**은 JWT가 아닌 불투명 랜덤 문자열이다. 원문은 클라이언트만 갖고, DB(`refresh_tokens`)에는 SHA-256 해시만 저장한다.
+
+- 만료는 `jwt.refresh-token-expiry`(기본 14일). 도메인 모듈은 설정을 바인딩할 수 없어 `AuthTokenIssuer.refreshTokenExpiresAt()`이 만료 시각을 계산해 넘긴다
+- 로그인(기기)마다 따로 발급한다. 학생 앱과 운영진 콘솔이 `POST /v1/auth/refresh` 하나로 재발급한다
+- 재발급하면 쓴 토큰을 지우고 새 토큰을 준다(회전). role·부서는 토큰이 아니라 회원에서 다시 읽으므로, 권한 변경은 다음 재발급(최대 Access Token 수명) 안에 반영된다
+- 로그아웃(`POST /v1/auth/logout`)은 그 기기의 토큰만, 탈퇴는 회원의 토큰을 모두 지운다. 이미 발급된 Access Token은 만료까지 유효하다
 
 ### 4-2. PrincipalProvider
 
@@ -226,10 +234,13 @@ ApiResponse<Void> apply(
 public enum PublicEndpoints {
     HEALTH_CHECK(List.of("/actuator/health")),
     SWAGGER(List.of("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")),
-    AUTH(List.of("/v1/auth/login/*"));   // OAuth 로그인 (/v1/auth/login/{provider})
+    AUTH(List.of("/v1/auth/login/*")),   // OAuth 로그인 (/v1/auth/login/{provider})
+    TOKEN(List.of("/v1/auth/refresh", "/v1/auth/logout"));
     // ...
 }
 ```
+
+> `TOKEN`은 Access Token이 만료됐을 때도 부르는 경로라 `JwtAuthFilter`가 `Authorization` 헤더를 보지 않는다(`shouldNotFilter`). 다른 공개 경로는 헤더가 있으면 검사하므로, 만료된 토큰을 붙이면 401이다.
 
 2. `SecurityConfig`는 `PublicEndpoints.allPatterns()`를 permitAll 대상으로 쓴다(이미 배선되어 있다). role별 패턴은 `anyRequest`보다 먼저 선언한다.
 
