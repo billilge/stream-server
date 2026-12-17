@@ -2,6 +2,7 @@ package kr.ac.kookmin.stream.api.app.core.auth;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import kr.ac.kookmin.stream.api.app.core.auth.request.LogoutRequest;
 import kr.ac.kookmin.stream.api.app.core.auth.request.OAuthLoginRequest;
 import kr.ac.kookmin.stream.api.app.core.auth.request.TokenRefreshRequest;
 import kr.ac.kookmin.stream.api.app.core.auth.response.OAuthLoginResponse;
@@ -17,7 +18,7 @@ import kr.ac.kookmin.stream.member.domain.member.domain.MemberErrorCode;
  * 로그인 API의 문서 명세. 구현은 {@link AppAuthController}가 맡는다.
  * 학생 앱과 운영진 콘솔이 같이 쓰며, 접근 범위는 발급된 토큰의 role로 나뉜다.
  */
-@Tag(name = "인증", description = "OAuth 로그인·토큰 재발급")
+@Tag(name = "인증", description = "OAuth 로그인·토큰 재발급·로그아웃")
 public interface AppAuthApi {
 
     /** provider 로그인. 앱·웹이 PKCE 로그인으로 받은 code를 서비스 토큰으로 바꾼다. */
@@ -47,4 +48,13 @@ public interface AppAuthApi {
     @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT"})
     @ApiErrorCode(type = RefreshTokenErrorCode.class, codes = {"INVALID_REFRESH_TOKEN"})
     ApiResponse<TokenRefreshResponse> refresh(TokenRefreshRequest request);
+
+    /** 로그아웃. 학생 앱과 운영진 콘솔이 같이 쓴다. 인증 없이 호출한다. */
+    @Operation(summary = "로그아웃",
+        description = """
+            이 기기의 refreshToken을 지운다. 다른 기기의 로그인은 그대로다.
+            이미 지워졌거나 없는 토큰이어도 성공으로 응답한다. accessToken은 만료될 때까지 남으므로 클라이언트가 함께 버린다.
+            Authorization 헤더는 보지 않는다.""")
+    @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT"})
+    ApiResponse<Void> logout(LogoutRequest request);
 }

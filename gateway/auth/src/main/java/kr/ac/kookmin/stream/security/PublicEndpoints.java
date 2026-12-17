@@ -26,9 +26,10 @@ public enum PublicEndpoints {
     AUTH(List.of(
         "/v1/auth/login/*"
     )),
-    // 액세스 토큰이 만료됐을 때 부르므로 JwtAuthFilter가 Authorization 헤더를 보지 않는다
+    // 액세스 토큰이 만료됐을 때도 부르므로 JwtAuthFilter가 Authorization 헤더를 보지 않는다
     TOKEN(List.of(
-        "/v1/auth/refresh"
+        "/v1/auth/refresh",
+        "/v1/auth/logout"
     )),
     ADMIN_AUTH(List.of(
         "/v1/admin/auth/login"
