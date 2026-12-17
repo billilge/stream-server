@@ -22,7 +22,8 @@ public interface AdminAuthApi {
         description = """
             학번과 운영진 공용 비밀번호로 로그인한다. role이 ADMIN인 회원만 로그인할 수 있다.
             학생회 부서가 없는 운영진도 로그인할 수 있고, 이때 councilDepartment는 null이며 모든 부서 권한을 갖는다.
-            회원이 없거나, 운영진이 아니거나, 비밀번호가 틀리면 모두 INVALID_ADMIN_CREDENTIALS로 응답한다.""")
+            회원이 없거나, 운영진이 아니거나, 비밀번호가 틀리면 모두 INVALID_ADMIN_CREDENTIALS로 응답한다.
+            accessToken이 만료되면 refreshToken으로 POST /v1/auth/refresh를 불러 다시 받는다.""")
     @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT"})
     @ApiErrorCode(type = AdminAuthErrorCode.class, codes = {"INVALID_ADMIN_CREDENTIALS"})
     ApiResponse<AdminLoginResponse> login(AdminLoginRequest request);
@@ -31,7 +32,7 @@ public interface AdminAuthApi {
     @Operation(summary = "운영진 공용 비밀번호 변경",
         description = """
             현재 공용 비밀번호를 확인한 뒤 새 비밀번호로 바꾼다. 회장단과 부서가 없는 운영진만 호출할 수 있다.
-            새 비밀번호는 8~16자의 영문·숫자·기호만 쓸 수 있다. 이미 발급된 토큰은 만료될 때까지 그대로 쓸 수 있다.""")
+            새 비밀번호는 8~16자의 영문·숫자·기호만 쓸 수 있다. 이미 발급된 토큰은 그대로 쓸 수 있고, 리프레시 토큰으로 계속 재발급받을 수 있다.""")
     @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT", "FORBIDDEN"})
     @ApiErrorCode(type = AdminAuthErrorCode.class, codes = {"ADMIN_PASSWORD_MISMATCH"})
     ApiResponse<Void> changeSharedPassword(AdminApiUser apiUser, SharedPasswordChangeRequest request);

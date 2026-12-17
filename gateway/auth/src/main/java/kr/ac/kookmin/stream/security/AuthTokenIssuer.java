@@ -1,9 +1,12 @@
 package kr.ac.kookmin.stream.security;
 
+import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.Set;
 import kr.ac.kookmin.stream.common.CouncilDepartment;
+import kr.ac.kookmin.stream.common.DateUtil;
 import kr.ac.kookmin.stream.common.Role;
+import kr.ac.kookmin.stream.security.jwt.JwtProperties;
 import kr.ac.kookmin.stream.security.jwt.JwtProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -17,9 +20,15 @@ import org.springframework.stereotype.Component;
 public class AuthTokenIssuer {
 
     private final JwtProvider jwtProvider;
+    private final JwtProperties jwtProperties;
 
     public String issue(Long memberId, Role role, CouncilDepartment councilDepartment) {
         return jwtProvider.generateAccessToken(memberId, rolesOf(role), councilDepartmentsOf(role, councilDepartment));
+    }
+
+    // 리프레시 토큰은 도메인이 저장하지만 만료 설정은 액세스 토큰과 함께 여기 둔다. 도메인 모듈은 설정을 바인딩할 수 없다
+    public LocalDateTime refreshTokenExpiresAt() {
+        return LocalDateTime.now(DateUtil.KST).plus(jwtProperties.refreshTokenExpiry());
     }
 
     // 운영진도 학생 앱(/v1/app/**, STUDENT)을 쓰므로 ADMIN에게는 STUDENT를 함께 준다
