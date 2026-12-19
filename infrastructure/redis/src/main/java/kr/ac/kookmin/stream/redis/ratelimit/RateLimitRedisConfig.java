@@ -31,12 +31,21 @@ public class RateLimitRedisConfig {
         return redisClient.connect(RedisCodec.of(StringCodec.UTF8, ByteArrayCodec.INSTANCE));
     }
 
-    /** 다 채워진 버킷은 처음 상태와 같으므로 Redis에 남겨 둘 필요가 없다. 그 시점에 TTL로 지운다. */
+    /**
+     * 다 채워진 버킷은 처음 상태와 같으므로 Redis에 남겨 둘 필요가 없다. 그 시점에 TTL로 지운다.
+     * <p>
+     * 버킷 연산 하나는 GET 다음에 EVAL을 보내고, CAS가 어긋나면 다시 보낸다. 명령 타임아웃은 명령마다 걸려 합이 그보다 길어질 수 있으므로,
+     * 연산 전체에도 같은 값({@code spring.data.redis.timeout})을 상한으로 건다. 넘으면 예외가 나 fail-open으로 허용된다.
+     */
     @Bean
     @Lazy
-    public ProxyManager<String> rateLimitProxyManager(StatefulRedisConnection<String, byte[]> rateLimitRedisConnection) {
+    public ProxyManager<String> rateLimitProxyManager(
+        StatefulRedisConnection<String, byte[]> rateLimitRedisConnection,
+        LettuceConnectionFactory connectionFactory
+    ) {
         return Bucket4jLettuce.casBasedBuilder(rateLimitRedisConnection)
             .expirationAfterWrite(ExpirationAfterWriteStrategy.basedOnTimeForRefillingBucketUpToMax(Duration.ZERO))
+            .requestTimeout(connectionFactory.getClientConfiguration().getCommandTimeout())
             .build();
     }
 }
