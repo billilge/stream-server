@@ -46,16 +46,18 @@ api/
 └── app-api                     # 학생 앱 (STUDENT, /v1/app/**)
 core/
 ├── common                      # ErrorCode/BusinessException/ErrorStatus, PrincipalProvider/Role/Department,
-│                               # PageResult/CursorSliceResult, OutboxWriter, LockExecutor, common.event (shared module)
+│                               # PageResult/CursorSliceResult, OutboxWriter, LockExecutor, RateLimiter, common.event (shared module)
 │                               # 순수 Java + spring-context·spring-tx만 허용
 └── domain/{auth,member,event,welfare,internal}
                                 # 모듈 안은 domain/{도메인}/{domain|repository|service|service.impl}
                                 # OPEN 모듈. service.impl만 비공개(package-private, ArchUnit이 검사)
 gateway/
 ├── auth                        # Spring Security, JWT, DepartmentAccessChecker
-└── logging                     # MDC 필터, access log
+├── logging                     # MDC 필터, access log
+└── ratelimit                   # 요청 한도 필터 (yml 경로 규칙, 429)
 infrastructure/
 ├── db                          # JPA Entity, RepositoryImpl, Flyway (MySQL)
 ├── client                      # 외부 API 클라이언트 구현
-└── outbox                      # 아웃박스 릴레이 (폴러·재발행)
+├── outbox                      # 아웃박스 릴레이 (폴러·재발행)
+└── redis                       # Redis 연결, RateLimiter 구현 (Bucket4j)
 ```
