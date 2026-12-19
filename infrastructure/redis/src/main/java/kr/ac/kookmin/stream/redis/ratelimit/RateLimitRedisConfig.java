@@ -34,8 +34,10 @@ public class RateLimitRedisConfig {
     /**
      * 다 채워진 버킷은 처음 상태와 같으므로 Redis에 남겨 둘 필요가 없다. 그 시점에 TTL로 지운다.
      * <p>
-     * 버킷 연산 하나는 GET 다음에 EVAL을 보내고, CAS가 어긋나면 다시 보낸다. 명령 타임아웃은 명령마다 걸려 합이 그보다 길어질 수 있으므로,
-     * 연산 전체에도 같은 값({@code spring.data.redis.timeout})을 상한으로 건다. 넘으면 예외가 나 fail-open으로 허용된다.
+     * Bucket4j 호출 한 번은 GET 다음에 EVAL을 보내고, CAS가 어긋나면 다시 보낸다. 명령 타임아웃은 명령마다 걸려 합이 그보다 길어질 수 있으므로,
+     * 호출 한 번에도 같은 값({@code spring.data.redis.timeout})을 상한으로 건다. 넘으면 예외가 나 fail-open으로 허용된다.
+     * 상한은 호출마다 따로 걸린다. 버킷이 없는 키(처음 오거나 다 차서 TTL로 지워진 키)는 없음을 확인하는 호출과 만드는 호출을 따로 하므로,
+     * Redis가 느리게 응답하면 요청 하나가 최대 그 두 배까지 걸릴 수 있다. Redis가 아예 응답하지 않으면 첫 호출에서 끝난다.
      */
     @Bean
     @Lazy

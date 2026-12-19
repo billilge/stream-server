@@ -6,7 +6,7 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
       # Lettuce 기본 명령 타임아웃은 60초다. Redis가 멈추면 요청도 그만큼 멈추므로 짧게 둔다
-      # rate limit 버킷 연산 하나(명령 여러 개)의 전체 상한으로도 쓴다(RateLimitRedisConfig)
+      # rate limit의 Bucket4j 호출 한 번(명령 여러 개)의 상한으로도 쓴다(RateLimitRedisConfig)
       timeout: 500ms
       connect-timeout: 500ms
       # Redis 리포지토리를 쓰지 않는다. 켜 두면 JPA 리포지토리마다 저장소를 판별하는 로그가 남는다
