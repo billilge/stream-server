@@ -27,5 +27,32 @@ public record RateLimitProperties(
         String path,
         RateLimitKeyType key,
         List<RateLimit> limits
-    ) {}
+    ) {
+
+        // 값이 빠지면 요청 때 NPE로 500이 나거나, fail-open에 묻혀 규칙이 조용히 꺼진다. 그래서 기동 때 실패시킨다
+        public Rule {
+            validateRequired(method, "method");
+            validateRequired(key, "key");
+            validatePath(path);
+            validateLimits(limits);
+        }
+
+        private static void validateRequired(Object value, String name) {
+            if (value == null) {
+                throw new IllegalArgumentException(name + " 값을 지정해야 합니다.");
+            }
+        }
+
+        private static void validatePath(String path) {
+            if (path == null || path.isBlank()) {
+                throw new IllegalArgumentException("path 값을 지정해야 합니다.");
+            }
+        }
+
+        private static void validateLimits(List<RateLimit> limits) {
+            if (limits == null || limits.isEmpty()) {
+                throw new IllegalArgumentException("limits에 한도를 하나 이상 지정해야 합니다.");
+            }
+        }
+    }
 }
