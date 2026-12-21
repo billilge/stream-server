@@ -3,6 +3,8 @@ package kr.ac.kookmin.stream.api.admin.core.auth.usecase;
 import kr.ac.kookmin.stream.api.admin.core.auth.response.AdminLoginResponse;
 import kr.ac.kookmin.stream.auth.domain.admin.domain.AdminAuthConfigKeys;
 import kr.ac.kookmin.stream.auth.domain.admin.domain.AdminAuthErrorCode;
+import kr.ac.kookmin.stream.auth.domain.token.domain.TokenClient;
+import kr.ac.kookmin.stream.auth.domain.token.service.RefreshTokenService;
 import kr.ac.kookmin.stream.common.BusinessException;
 import kr.ac.kookmin.stream.common.Role;
 import kr.ac.kookmin.stream.internal.domain.config.service.AdminConfigValueService;
@@ -27,6 +29,7 @@ public class AdminLoginUseCase {
     private final MemberService memberService;
     private final PasswordHasher passwordHasher;
     private final AuthTokenIssuer authTokenIssuer;
+    private final RefreshTokenService refreshTokenService;
 
     public AdminLoginResponse login(String studentId, String password) {
         validatePassword(password);
@@ -35,7 +38,8 @@ public class AdminLoginUseCase {
         validateAdmin(member);
 
         String accessToken = authTokenIssuer.issue(member.getId(), member.getRole(), member.getCouncilDepartment());
-        return new AdminLoginResponse(accessToken, member.getName(), member.getCouncilDepartment());
+        String refreshToken = refreshTokenService.issue(member.getId(), TokenClient.ADMIN, authTokenIssuer.refreshTokenExpiresAt());
+        return new AdminLoginResponse(accessToken, refreshToken, member.getName(), member.getCouncilDepartment());
     }
 
     private void validatePassword(String password) {
