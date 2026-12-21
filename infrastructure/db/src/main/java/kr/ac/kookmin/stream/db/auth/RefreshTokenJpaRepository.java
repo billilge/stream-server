@@ -2,6 +2,7 @@ package kr.ac.kookmin.stream.db.auth;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import kr.ac.kookmin.stream.auth.domain.token.domain.TokenClient;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -19,6 +20,10 @@ public interface RefreshTokenJpaRepository extends JpaRepository<RefreshTokenJpa
     @Modifying
     @Query("DELETE FROM RefreshTokenJpaEntity r WHERE r.memberId = :memberId")
     void deleteAllByMemberId(@Param("memberId") Long memberId);
+
+    @Modifying
+    @Query("DELETE FROM RefreshTokenJpaEntity r WHERE r.client = :client")
+    void deleteAllByClient(@Param("client") TokenClient client);
 
     @Modifying
     @Query("DELETE FROM RefreshTokenJpaEntity r WHERE r.expiresAt < :before")

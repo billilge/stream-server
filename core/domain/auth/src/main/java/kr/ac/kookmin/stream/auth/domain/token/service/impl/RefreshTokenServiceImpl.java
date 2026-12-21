@@ -9,6 +9,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import kr.ac.kookmin.stream.auth.domain.token.domain.RefreshToken;
 import kr.ac.kookmin.stream.auth.domain.token.domain.RefreshTokenErrorCode;
+import kr.ac.kookmin.stream.auth.domain.token.domain.TokenClient;
 import kr.ac.kookmin.stream.auth.domain.token.repository.RefreshTokenRepository;
 import kr.ac.kookmin.stream.auth.domain.token.service.RefreshTokenService;
 import kr.ac.kookmin.stream.common.BusinessException;
@@ -28,16 +29,16 @@ class RefreshTokenServiceImpl implements RefreshTokenService {
 
     @Override
     @Transactional
-    public String issue(Long memberId, LocalDateTime expiresAt) {
+    public String issue(Long memberId, TokenClient client, LocalDateTime expiresAt) {
         String rawToken = generate();
-        refreshTokenRepository.save(RefreshToken.create(memberId, hash(rawToken), expiresAt));
+        refreshTokenRepository.save(RefreshToken.create(memberId, client, hash(rawToken), expiresAt));
         return rawToken;
     }
 
     // 같은 토큰으로 동시에 오면 DELETE가 행 잠금으로 줄을 서고, 뒤에 온 쪽은 0건을 지워 거부된다
     @Override
     @Transactional
-    public Long consume(String rawToken) {
+    public RefreshToken consume(String rawToken) {
         String tokenHash = hash(rawToken);
         RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(tokenHash)
             .orElseThrow(() -> new BusinessException(RefreshTokenErrorCode.INVALID_REFRESH_TOKEN));
@@ -47,7 +48,7 @@ class RefreshTokenServiceImpl implements RefreshTokenService {
         if (refreshTokenRepository.deleteByTokenHash(tokenHash) == 0) {
             throw new BusinessException(RefreshTokenErrorCode.INVALID_REFRESH_TOKEN);
         }
-        return refreshToken.getMemberId();
+        return refreshToken;
     }
 
     @Override
@@ -60,6 +61,12 @@ class RefreshTokenServiceImpl implements RefreshTokenService {
     @Transactional
     public void revokeAll(Long memberId) {
         refreshTokenRepository.deleteAllByMemberId(memberId);
+    }
+
+    @Override
+    @Transactional
+    public void revokeAllByClient(TokenClient client) {
+        refreshTokenRepository.deleteAllByClient(client);
     }
 
     private String generate() {

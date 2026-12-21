@@ -5,6 +5,7 @@ import kr.ac.kookmin.stream.api.app.core.auth.response.OAuthLoginResponse;
 import kr.ac.kookmin.stream.auth.domain.oauth.domain.OAuthLoginCommand;
 import kr.ac.kookmin.stream.auth.domain.oauth.domain.OAuthUserInfo;
 import kr.ac.kookmin.stream.auth.domain.oauth.service.OAuthService;
+import kr.ac.kookmin.stream.auth.domain.token.domain.TokenClient;
 import kr.ac.kookmin.stream.auth.domain.token.service.RefreshTokenService;
 import kr.ac.kookmin.stream.internal.domain.config.service.AdminConfigValueService;
 import kr.ac.kookmin.stream.member.domain.member.domain.Member;
@@ -43,7 +44,7 @@ public class OAuthLoginUseCase {
         payerService.linkMember(member.getId(), member.getStudentId());
 
         String accessToken = authTokenIssuer.issue(member.getId(), member.getRole(), member.getCouncilDepartment());
-        String refreshToken = refreshTokenService.issue(member.getId(), authTokenIssuer.refreshTokenExpiresAt());
+        String refreshToken = refreshTokenService.issue(member.getId(), TokenClient.APP, authTokenIssuer.refreshTokenExpiresAt());
         // 회원을 이번에 만들었는지가 아니라 저장된 전화번호·이메일·동의 기록으로 판단한다. 회원가입 화면에서 이탈한 회원도 다시 가입 화면을 본다
         boolean signUpRequired = !memberService.isSignedUp(member.getId());
         return new OAuthLoginResponse(accessToken, refreshToken, member.getName(), signUpRequired);

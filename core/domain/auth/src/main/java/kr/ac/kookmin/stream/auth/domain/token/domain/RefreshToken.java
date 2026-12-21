@@ -16,15 +16,16 @@ public class RefreshToken {
 
     private Long id;
     private Long memberId;
+    private TokenClient client;
     private String tokenHash;
     private LocalDateTime expiresAt;
 
-    public static RefreshToken create(Long memberId, String tokenHash, LocalDateTime expiresAt) {
-        return new RefreshToken(null, memberId, tokenHash, expiresAt);
+    public static RefreshToken create(Long memberId, TokenClient client, String tokenHash, LocalDateTime expiresAt) {
+        return new RefreshToken(null, memberId, client, tokenHash, expiresAt);
     }
 
-    public static RefreshToken of(Long id, Long memberId, String tokenHash, LocalDateTime expiresAt) {
-        return new RefreshToken(id, memberId, tokenHash, expiresAt);
+    public static RefreshToken of(Long id, Long memberId, TokenClient client, String tokenHash, LocalDateTime expiresAt) {
+        return new RefreshToken(id, memberId, client, tokenHash, expiresAt);
     }
 
     public boolean isExpired(LocalDateTime now) {

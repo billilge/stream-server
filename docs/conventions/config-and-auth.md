@@ -97,9 +97,9 @@ public enum Department {
 **Refresh Token**은 JWT가 아닌 불투명 랜덤 문자열이다. 원문은 클라이언트만 갖고, DB(`refresh_tokens`)에는 SHA-256 해시만 저장한다.
 
 - 만료는 `jwt.refresh-token-expiry`(기본 14일). 도메인 모듈은 설정을 바인딩할 수 없어 `AuthTokenIssuer.refreshTokenExpiresAt()`이 만료 시각을 계산해 넘긴다
-- 로그인(기기)마다 따로 발급한다. 학생 앱과 운영진 콘솔이 `POST /v1/auth/refresh` 하나로 재발급한다
+- 로그인(기기)마다 따로 발급하고, 받은 로그인을 `client`(`APP`/`ADMIN`)로 남긴다. 학생 앱과 운영진 콘솔이 `POST /v1/auth/refresh` 하나로 재발급하며, 새 토큰은 쓴 토큰의 `client`를 이어받는다
 - 재발급하면 쓴 토큰을 지우고 새 토큰을 준다(회전). role·부서는 토큰이 아니라 회원에서 다시 읽으므로, 권한 변경은 다음 재발급(최대 Access Token 수명) 안에 반영된다
-- 로그아웃(`POST /v1/auth/logout`)은 그 기기의 토큰만, 탈퇴는 회원의 토큰을 모두 지운다. 이미 발급된 Access Token은 만료까지 유효하다
+- 로그아웃(`POST /v1/auth/logout`)은 그 기기의 토큰만, 탈퇴는 회원의 토큰을 모두, 운영진 공용 비밀번호 변경은 `ADMIN` 토큰을 모두 지운다. 이미 발급된 Access Token은 만료까지 유효하다
 
 ### 4-2. PrincipalProvider
 

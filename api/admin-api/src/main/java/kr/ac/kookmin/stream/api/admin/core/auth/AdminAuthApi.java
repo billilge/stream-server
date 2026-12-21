@@ -32,7 +32,7 @@ public interface AdminAuthApi {
     @Operation(summary = "운영진 공용 비밀번호 변경",
         description = """
             현재 공용 비밀번호를 확인한 뒤 새 비밀번호로 바꾼다. 회장단과 부서가 없는 운영진만 호출할 수 있다.
-            새 비밀번호는 8~16자의 영문·숫자·기호만 쓸 수 있다. 이미 발급된 토큰은 그대로 쓸 수 있고, 리프레시 토큰으로 계속 재발급받을 수 있다.""")
+            새 비밀번호는 8~16자의 영문·숫자·기호만 쓸 수 있다. 운영진 로그인으로 받은 리프레시 토큰은 모두 지워진다(요청한 운영진 포함). 학생 앱 로그인 토큰과 이미 발급된 accessToken(최대 1시간)은 그대로다.""")
     @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT", "FORBIDDEN"})
     @ApiErrorCode(type = AdminAuthErrorCode.class, codes = {"ADMIN_PASSWORD_MISMATCH"})
     ApiResponse<Void> changeSharedPassword(AdminApiUser apiUser, SharedPasswordChangeRequest request);
