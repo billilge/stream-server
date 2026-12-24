@@ -12,7 +12,6 @@ import kr.ac.kookmin.stream.common.RateLimiter;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,11 +23,10 @@ public class RedisRateLimiter implements RateLimiter {
 
     private static final Logger log = LoggerFactory.getLogger(RedisRateLimiter.class);
 
-    private final ObjectProvider<ProxyManager<String>> proxyManagerProvider;
+    private final ProxyManager<String> proxyManager;
 
     /**
-     * Redis에 닿지 못하면 허용한다({@link RateLimiter} 계약). 첫 연결 실패는 빈 생성 예외로, 그 뒤의 장애는 Lettuce·Bucket4j의
-     * 명령 예외로 오므로 {@code RuntimeException}을 모두 잡는다.
+     * Redis에 닿지 못하면 허용한다({@link RateLimiter} 계약). 장애는 Lettuce·Bucket4j의 명령 예외로 오므로 {@code RuntimeException}을 모두 잡는다.
      */
     @Override
     public RateLimitResult tryConsume(String key, List<RateLimit> limits) {
@@ -41,8 +39,7 @@ public class RedisRateLimiter implements RateLimiter {
     }
 
     private RateLimitResult consume(String key, List<RateLimit> limits) {
-        ConsumptionProbe probe = proxyManagerProvider.getObject()
-            .getProxy(key, () -> toBucketConfiguration(limits))
+        ConsumptionProbe probe = proxyManager.getProxy(key, () -> toBucketConfiguration(limits))
             .tryConsumeAndReturnRemaining(1);
         if (probe.isConsumed()) {
             return RateLimitResult.allow();

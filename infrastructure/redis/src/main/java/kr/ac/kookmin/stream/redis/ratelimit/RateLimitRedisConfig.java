@@ -11,21 +11,19 @@ import io.lettuce.core.codec.StringCodec;
 import java.time.Duration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 
-/**
- * 둘 다 {@code @Lazy}다. 기동 때 연결하면 Redis 없이는 앱이 뜨지 않는다. 첫 요청 때 연결하고, 실패하면 다음 요청 때 다시 만든다.
- */
 @Configuration
 public class RateLimitRedisConfig {
 
     /**
      * Bucket4j는 키를 문자열로, 버킷 상태를 바이트 배열로 읽고 쓴다. Boot가 만든 Lettuce 클라이언트에서 그 코덱으로 연결을 하나 더 연다.
      * 같은 클라이언트라 {@code spring.data.redis.timeout}이 이 연결의 명령에도 걸린다.
+     * <p>
+     * 빈을 만들 때 연결한다. Redis는 MySQL처럼 꼭 떠 있어야 하는 인프라라, 닿지 못하면 앱이 뜨지 않는다.
+     * 기동한 뒤 연결이 끊기면 Lettuce가 다시 연결한다.
      */
     @Bean(destroyMethod = "close")
-    @Lazy
     public StatefulRedisConnection<String, byte[]> rateLimitRedisConnection(LettuceConnectionFactory connectionFactory) {
         RedisClient redisClient = (RedisClient) connectionFactory.getRequiredNativeClient();
         return redisClient.connect(RedisCodec.of(StringCodec.UTF8, ByteArrayCodec.INSTANCE));
@@ -40,7 +38,6 @@ public class RateLimitRedisConfig {
      * Redis가 느리게 응답하면 요청 하나가 최대 그 두 배까지 걸릴 수 있다. Redis가 아예 응답하지 않으면 첫 호출에서 끝난다.
      */
     @Bean
-    @Lazy
     public ProxyManager<String> rateLimitProxyManager(
         StatefulRedisConnection<String, byte[]> rateLimitRedisConnection,
         LettuceConnectionFactory connectionFactory
