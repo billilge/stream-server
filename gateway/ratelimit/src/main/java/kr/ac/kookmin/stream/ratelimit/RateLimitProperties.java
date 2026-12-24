@@ -29,7 +29,7 @@ public record RateLimitProperties(
         List<RateLimit> limits
     ) {
 
-        // 값이 빠지면 요청 때 NPE로 500이 나거나, fail-open에 묻혀 규칙이 조용히 꺼진다. 그래서 기동 때 실패시킨다
+        // 값이 빠지면 요청 때 NPE로 500이 난다. 그래서 기동 때 실패시킨다
         public Rule {
             validateRequired(method, "method");
             validateRequired(key, "key");

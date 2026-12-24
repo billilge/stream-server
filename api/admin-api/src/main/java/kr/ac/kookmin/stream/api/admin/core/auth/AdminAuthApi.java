@@ -23,7 +23,7 @@ public interface AdminAuthApi {
             학번과 운영진 공용 비밀번호로 로그인한다. role이 ADMIN인 회원만 로그인할 수 있다.
             학생회 부서가 없는 운영진도 로그인할 수 있고, 이때 councilDepartment는 null이며 모든 부서 권한을 갖는다.
             회원이 없거나, 운영진이 아니거나, 비밀번호가 틀리면 모두 INVALID_ADMIN_CREDENTIALS로 응답한다.""")
-    @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT", "RATE_LIMIT_EXCEEDED"})
+    @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT", "RATE_LIMIT_EXCEEDED", "SERVICE_UNAVAILABLE"})
     @ApiErrorCode(type = AdminAuthErrorCode.class, codes = {"INVALID_ADMIN_CREDENTIALS"})
     ApiResponse<AdminLoginResponse> login(AdminLoginRequest request);
 

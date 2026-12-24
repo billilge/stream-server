@@ -3,9 +3,13 @@ package kr.ac.kookmin.stream.redis.ratelimit;
 import io.github.bucket4j.BucketConfiguration;
 import io.github.bucket4j.ConfigurationBuilder;
 import io.github.bucket4j.ConsumptionProbe;
+import io.github.bucket4j.TimeoutException;
 import io.github.bucket4j.distributed.proxy.ProxyManager;
+import io.lettuce.core.RedisException;
 import java.time.Duration;
 import java.util.List;
+import kr.ac.kookmin.stream.common.BusinessException;
+import kr.ac.kookmin.stream.common.CommonErrorCode;
 import kr.ac.kookmin.stream.common.RateLimit;
 import kr.ac.kookmin.stream.common.RateLimitResult;
 import kr.ac.kookmin.stream.common.RateLimiter;
@@ -26,15 +30,16 @@ public class RedisRateLimiter implements RateLimiter {
     private final ProxyManager<String> proxyManager;
 
     /**
-     * Redis에 닿지 못하면 허용한다({@link RateLimiter} 계약). 장애는 Lettuce·Bucket4j의 명령 예외로 오므로 {@code RuntimeException}을 모두 잡는다.
+     * Redis에 닿지 못하면 {@link CommonErrorCode#SERVICE_UNAVAILABLE}을 던진다({@link RateLimiter} 계약).
+     * Bucket4j는 Lettuce 명령이 실패하면 {@link RedisException}을, 호출 한 번의 상한을 넘으면 {@link TimeoutException}을 던진다.
      */
     @Override
     public RateLimitResult tryConsume(String key, List<RateLimit> limits) {
         try {
             return consume(key, limits);
-        } catch (RuntimeException e) {
-            log.warn("Redis에 닿지 못해 요청 한도를 확인하지 않고 허용합니다.", e);
-            return RateLimitResult.allow();
+        } catch (RedisException | TimeoutException e) {
+            log.warn("Redis에 닿지 못해 요청 한도를 확인하지 못했습니다.", e);
+            throw new BusinessException(CommonErrorCode.SERVICE_UNAVAILABLE);
         }
     }
 
