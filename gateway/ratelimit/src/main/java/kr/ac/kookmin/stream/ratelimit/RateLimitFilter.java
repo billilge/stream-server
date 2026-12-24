@@ -24,7 +24,8 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * yml 규칙에 맞는 요청의 횟수를 세어 한도를 넘으면 429로 막는다.
  * <p>
  * Security 체인(-100)과 {@code MdcUserIdFilter}(-80) 뒤에 둔다. 인증이 끝나야 회원 id를 알 수 있고, 인증에 실패한 요청은 세지 않는다.
- * 429는 {@code RestAuthenticationEntryPoint}처럼 {@link HandlerExceptionResolver}에 넘겨 다른 에러와 같은 {@code ApiResponse}로 내보낸다.
+ * 429와, Redis에 닿지 못해 한도를 확인하지 못했을 때의 503은 {@code RestAuthenticationEntryPoint}처럼 {@link HandlerExceptionResolver}에 넘겨
+ * 다른 에러와 같은 {@code ApiResponse}로 내보낸다. 한도를 확인하지 못한 요청은 컨트롤러로 넘기지 않는다.
  */
 @Component
 @Order(-70)
@@ -67,9 +68,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
         Optional<RateLimitRule> rule = findRule(request);
         if (rule.isPresent()) {
-            RateLimitResult result = consume(rule.get(), request);
-            if (!result.allowed()) {
-                reject(request, response, result.retryAfter());
+            try {
+                RateLimitResult result = consume(rule.get(), request);
+                if (!result.allowed()) {
+                    reject(request, response, result.retryAfter());
+                    return;
+                }
+            } catch (BusinessException e) {
+                handlerExceptionResolver.resolveException(request, response, null, e);
                 return;
             }
         }

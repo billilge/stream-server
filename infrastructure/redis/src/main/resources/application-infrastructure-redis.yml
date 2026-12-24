@@ -12,9 +12,3 @@ spring:
       # Redis 리포지토리를 쓰지 않는다. 켜 두면 JPA 리포지토리마다 저장소를 판별하는 로그가 남는다
       repositories:
         enabled: false
-
-# Redis가 죽어도 요청은 계속 처리한다. health에 넣으면 Redis 장애로 DOWN이 되어 컨테이너가 내려갈 수 있다
-management:
-  health:
-    redis:
-      enabled: false

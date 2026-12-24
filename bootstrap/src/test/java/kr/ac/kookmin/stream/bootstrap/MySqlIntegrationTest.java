@@ -3,13 +3,14 @@ package kr.ac.kookmin.stream.bootstrap;
 import java.util.Map;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
 
 /**
- * 애플리케이션 전체를 실제 MySQL로 띄우는 통합 테스트의 부모 클래스. 상속하면 아래가 갖춰진다.
+ * 애플리케이션 전체를 실제 MySQL·Valkey로 띄우는 통합 테스트의 부모 클래스. 상속하면 아래가 갖춰진다.
  * <ul>
- *   <li>MySQL 컨테이너를 이 모듈의 테스트 JVM에서 한 번만 띄우고 모든 테스트 클래스가 함께 쓴다(싱글턴 컨테이너).
+ *   <li>MySQL·Valkey 컨테이너를 이 모듈의 테스트 JVM에서 한 번만 띄우고 모든 테스트 클래스가 함께 쓴다(싱글턴 컨테이너).
  *       클래스마다 {@code @Container}로 띄우면 클래스 수만큼 MySQL이 뜨고 내려간다.
  *       컨테이너는 JVM이 끝날 때 Testcontainers(Ryuk)가 정리한다.</li>
  *   <li>Docker가 없으면 실패하지 않고 건너뛴다.</li>
@@ -34,7 +35,13 @@ public abstract class MySqlIntegrationTest {
             "--performance-schema=OFF"              // 성능 계측을 꺼 기동을 줄인다
         );
 
+    // 앱이 기동 때 Valkey에 연결하므로 없으면 컨텍스트가 뜨지 않는다. Valkey 전용 연결 정보 팩토리가 없어 redis 이름으로 붙인다
+    @ServiceConnection(name = "redis")
+    private static final GenericContainer<?> VALKEY = new GenericContainer<>("valkey/valkey:9-alpine")
+        .withExposedPorts(6379);
+
     static {
         MYSQL.start();
+        VALKEY.start();
     }
 }

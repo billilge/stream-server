@@ -9,7 +9,7 @@ import org.springframework.http.HttpMethod;
 /**
  * 경로별 요청 한도. 요청 하나는 위에서부터 처음 맞는 규칙 하나로만 센다.
  *
- * @param enabled false면 필터가 아무것도 하지 않고 Redis에도 연결하지 않는다
+ * @param enabled false면 필터가 요청 횟수를 세지 않는다. Redis에는 그대로 연결한다
  * @param rules   규칙 이름과 규칙. 이름은 Redis 키에 들어간다
  */
 @ConfigurationProperties(prefix = "rate-limit")
@@ -29,7 +29,7 @@ public record RateLimitProperties(
         List<RateLimit> limits
     ) {
 
-        // 값이 빠지면 요청 때 NPE로 500이 나거나, fail-open에 묻혀 규칙이 조용히 꺼진다. 그래서 기동 때 실패시킨다
+        // 값이 빠지면 요청 때 NPE로 500이 난다. 그래서 기동 때 실패시킨다
         public Rule {
             validateRequired(method, "method");
             validateRequired(key, "key");
