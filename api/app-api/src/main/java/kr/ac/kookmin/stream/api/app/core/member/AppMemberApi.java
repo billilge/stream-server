@@ -73,6 +73,7 @@ public interface AppMemberApi {
             같은 학교 계정으로 다시 로그인하면 새 회원으로 가입되어 회원가입부터 다시 해야 한다.
             지난 대여·신청 기록은 남고, 운영진 화면에는 탈퇴한 회원으로 표시된다.
             이미 발급된 액세스 토큰은 만료될 때까지 남으므로, 앱은 탈퇴 성공 뒤 저장한 토큰을 지우고 로그인 화면으로 보낸다.""")
+    @ApiErrorCode(type = CommonErrorCode.class, codes = {"SERVICE_UNAVAILABLE"})
     @ApiErrorCode(type = MemberErrorCode.class, codes = {"MEMBER_NOT_FOUND"})
     ApiResponse<Void> withdraw(AppApiUser apiUser);
 }

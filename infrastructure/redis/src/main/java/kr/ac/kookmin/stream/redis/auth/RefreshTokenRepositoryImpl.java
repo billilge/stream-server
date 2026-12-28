@@ -3,18 +3,26 @@ package kr.ac.kookmin.stream.redis.auth;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import kr.ac.kookmin.stream.auth.domain.token.domain.RefreshToken;
 import kr.ac.kookmin.stream.auth.domain.token.domain.TokenClient;
 import kr.ac.kookmin.stream.auth.domain.token.repository.RefreshTokenRepository;
+import kr.ac.kookmin.stream.common.BusinessException;
+import kr.ac.kookmin.stream.common.CommonErrorCode;
 import kr.ac.kookmin.stream.common.DateUtil;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.QueryTimeoutException;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.RedisOperations;
 import org.springframework.data.redis.core.SessionCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -23,18 +31,24 @@ import org.springframework.stereotype.Repository;
 /**
  * 토큰은 {@code refresh-token:{hash}}에 {@code memberId:client:만료시각(epoch ms)}로 두고 만료 시각에 TTL로 지운다.
  * <p>
- * 회원·client 단위로 지우려고 {@code refresh-token:member:{memberId}}, {@code refresh-token:client:{client}}에 해시 목록을 둔다.
+ * 회원 단위로 지우려고 {@code refresh-token:member:{memberId}}에, 공용 비밀번호 변경 때 지우려고 {@code refresh-token:client:ADMIN}에
+ * 해시 목록을 둔다. APP 토큰은 client 단위로 지울 일이 없어 목록에 넣지 않는다.
  * 목록 항목에는 TTL이 없어, 점수를 만료 시각으로 둔 ZSET에 넣고 넣을 때마다 만료된 항목을 지운다.
  * 목록에 남은 지워진 토큰은 다음 정리 때까지 남을 뿐이고, 없는 키를 지우는 건 아무 일도 하지 않는다.
+ * <p>
+ * Valkey에 닿지 못하거나 응답이 늦으면 rate limit처럼 503으로 응답한다. 그 밖의 예외는 버그일 수 있어 그대로 둔다.
  */
 @Repository
 @RequiredArgsConstructor
 public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
 
+    private static final Logger log = LoggerFactory.getLogger(RefreshTokenRepositoryImpl.class);
+
     private static final String TOKEN_KEY_PREFIX = "refresh-token:";
     private static final String MEMBER_KEY_PREFIX = "refresh-token:member:";
     private static final String CLIENT_KEY_PREFIX = "refresh-token:client:";
     private static final String DELIMITER = ":";
+    private static final TokenClient INDEXED_CLIENT = TokenClient.ADMIN;
 
     private final StringRedisTemplate redisTemplate;
 
@@ -46,57 +60,82 @@ public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
         Duration ttl = Duration.ofMillis(expiresAt - now);
         String tokenHash = refreshToken.getTokenHash();
         String value = refreshToken.getMemberId() + DELIMITER + refreshToken.getClient().name() + DELIMITER + expiresAt;
-        List<String> indexKeys = List.of(memberKey(refreshToken.getMemberId()), clientKey(refreshToken.getClient()));
-        // 목록은 안에 든 토큰 중 가장 늦은 만료까지 남아야 한다. 만료 설정이 짧아져도 목록 TTL은 줄이지 않는다
-        Map<String, Duration> indexTtls = indexKeys.stream()
-            .collect(Collectors.toMap(key -> key, key -> longer(ttl, redisTemplate.getExpire(key, TimeUnit.MILLISECONDS))));
+        List<String> indexKeys = indexKeys(refreshToken.getMemberId(), refreshToken.getClient());
 
-        redisTemplate.execute(new SessionCallback<List<Object>>() {
-            @Override
-            @SuppressWarnings("unchecked")
-            public <K, V> List<Object> execute(RedisOperations<K, V> operations) throws DataAccessException {
-                RedisOperations<String, String> ops = (RedisOperations<String, String>) operations;
-                ops.multi();
-                ops.opsForValue().set(tokenKey(tokenHash), value, ttl);
-                for (String indexKey : indexKeys) {
-                    ops.opsForZSet().add(indexKey, tokenHash, expiresAt);
-                    ops.opsForZSet().removeRangeByScore(indexKey, Double.NEGATIVE_INFINITY, now);
-                    ops.expire(indexKey, indexTtls.get(indexKey));
+        execute(() -> {
+            // 목록은 안에 든 토큰 중 가장 늦은 만료까지 남아야 한다. 만료 설정이 짧아져도 목록 TTL은 줄이지 않는다
+            Map<String, Duration> indexTtls = indexKeys.stream()
+                .collect(Collectors.toMap(key -> key, key -> longer(ttl, redisTemplate.getExpire(key, TimeUnit.MILLISECONDS))));
+            return redisTemplate.execute(new SessionCallback<List<Object>>() {
+                @Override
+                @SuppressWarnings("unchecked")
+                public <K, V> List<Object> execute(RedisOperations<K, V> operations) throws DataAccessException {
+                    RedisOperations<String, String> ops = (RedisOperations<String, String>) operations;
+                    ops.multi();
+                    ops.opsForValue().set(tokenKey(tokenHash), value, ttl);
+                    for (String indexKey : indexKeys) {
+                        ops.opsForZSet().add(indexKey, tokenHash, expiresAt);
+                        ops.opsForZSet().removeRangeByScore(indexKey, Double.NEGATIVE_INFINITY, now);
+                        ops.expire(indexKey, indexTtls.get(indexKey));
+                    }
+                    return ops.exec();
                 }
-                return ops.exec();
-            }
+            });
         });
     }
 
     @Override
     public Optional<RefreshToken> findAndDeleteByTokenHash(String tokenHash) {
-        String value = redisTemplate.opsForValue().getAndDelete(tokenKey(tokenHash));
-        if (value == null) {
-            return Optional.empty();
-        }
-        RefreshToken refreshToken = parse(tokenHash, value);
-        redisTemplate.opsForZSet().remove(memberKey(refreshToken.getMemberId()), tokenHash);
-        redisTemplate.opsForZSet().remove(clientKey(refreshToken.getClient()), tokenHash);
-        return Optional.of(refreshToken);
+        return execute(() -> {
+            String value = redisTemplate.opsForValue().getAndDelete(tokenKey(tokenHash));
+            if (value == null) {
+                return Optional.empty();
+            }
+            RefreshToken refreshToken = parse(tokenHash, value);
+            for (String indexKey : indexKeys(refreshToken.getMemberId(), refreshToken.getClient())) {
+                redisTemplate.opsForZSet().remove(indexKey, tokenHash);
+            }
+            return Optional.of(refreshToken);
+        });
     }
 
     @Override
     public void deleteAllByMemberId(Long memberId) {
-        deleteAllIn(memberKey(memberId));
+        execute(() -> deleteAllIn(memberKey(memberId)));
     }
 
     @Override
     public void deleteAllByClient(TokenClient client) {
-        deleteAllIn(clientKey(client));
+        if (client != INDEXED_CLIENT) {
+            throw new UnsupportedOperationException(client + " 토큰은 목록을 두지 않아 한꺼번에 지울 수 없습니다");
+        }
+        execute(() -> deleteAllIn(clientKey(client)));
     }
 
     // 다른 목록에 남은 해시는 지운 토큰을 가리키게 되지만, 만료 시각에 정리된다
-    private void deleteAllIn(String indexKey) {
+    private boolean deleteAllIn(String indexKey) {
         Set<String> tokenHashes = redisTemplate.opsForZSet().range(indexKey, 0, -1);
         if (tokenHashes != null && !tokenHashes.isEmpty()) {
             redisTemplate.delete(tokenHashes.stream().map(RefreshTokenRepositoryImpl::tokenKey).toList());
         }
-        redisTemplate.delete(indexKey);
+        return redisTemplate.delete(indexKey);
+    }
+
+    private <T> T execute(Supplier<T> command) {
+        try {
+            return command.get();
+        } catch (RedisConnectionFailureException | QueryTimeoutException e) {
+            log.warn("Valkey에 닿지 못해 리프레시 토큰을 처리하지 못했습니다.", e);
+            throw new BusinessException(CommonErrorCode.SERVICE_UNAVAILABLE);
+        }
+    }
+
+    private static List<String> indexKeys(Long memberId, TokenClient client) {
+        List<String> keys = new ArrayList<>(List.of(memberKey(memberId)));
+        if (client == INDEXED_CLIENT) {
+            keys.add(clientKey(client));
+        }
+        return keys;
     }
 
     // getExpire는 키가 없으면 -2, TTL이 없으면 -1을 돌려준다

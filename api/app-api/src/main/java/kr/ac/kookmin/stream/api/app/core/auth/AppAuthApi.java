@@ -27,7 +27,7 @@ public interface AppAuthApi {
             provider(현재 kconnect)에서 받은 code·codeVerifier·redirectUri로 로그인한다.
             처음 로그인하면 회원이 만들어진다. signUpRequired가 true면 회원가입(전화번호·이메일·필수 약관 동의)이 필요하다.
             accessToken이 만료되면 refreshToken으로 POST /v1/auth/refresh를 불러 다시 받는다.""")
-    @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT"})
+    @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT", "SERVICE_UNAVAILABLE"})
     @ApiErrorCode(type = OAuthErrorCode.class, codes = {
         "UNSUPPORTED_OAUTH_PROVIDER",
         "REDIRECT_URI_NOT_ALLOWED",
@@ -45,7 +45,7 @@ public interface AppAuthApi {
             없거나 만료됐거나 이미 쓴 토큰, 탈퇴한 회원은 모두 INVALID_REFRESH_TOKEN이며 다시 로그인해야 한다.
             여러 요청이 동시에 401을 받아도 재발급은 한 번만 부른다. 같은 토큰으로 두 번 부르면 뒤의 요청은 실패한다.
             Authorization 헤더는 보지 않는다.""")
-    @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT"})
+    @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT", "SERVICE_UNAVAILABLE"})
     @ApiErrorCode(type = RefreshTokenErrorCode.class, codes = {"INVALID_REFRESH_TOKEN"})
     ApiResponse<TokenRefreshResponse> refresh(TokenRefreshRequest request);
 
@@ -55,6 +55,6 @@ public interface AppAuthApi {
             이 기기의 refreshToken을 지운다. 다른 기기의 로그인은 그대로다.
             이미 지워졌거나 없는 토큰이어도 성공으로 응답한다. accessToken은 만료될 때까지 남으므로 클라이언트가 함께 버린다.
             Authorization 헤더는 보지 않는다.""")
-    @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT"})
+    @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT", "SERVICE_UNAVAILABLE"})
     ApiResponse<Void> logout(LogoutRequest request);
 }
