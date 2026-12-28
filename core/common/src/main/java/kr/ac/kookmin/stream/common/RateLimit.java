@@ -7,7 +7,7 @@ import java.time.Duration;
  */
 public record RateLimit(long capacity, Duration period) {
 
-    // 설정값으로 만들어지므로 잘못되면 기동 때 실패시킨다. 요청 때 터지면 fail-open에 묻혀 제한이 조용히 꺼진다
+    // 설정값으로 만들어지므로 잘못되면 기동 때 실패시킨다. 요청 때 Bucket4j가 거부하면 그 규칙에 걸린 요청이 모두 500이 된다
     public RateLimit {
         validateCapacity(capacity);
         validatePeriod(period);
