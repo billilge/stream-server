@@ -66,8 +66,9 @@ public class AuthCookies {
             .sameSite(cookieProperties.sameSite())
             .path(path)
             .maxAge(maxAge);
-        if (!cookieProperties.domain().isBlank()) {
-            builder.domain(cookieProperties.domain());
+        String domain = cookieProperties.domain();
+        if (domain != null && !domain.isBlank()) {
+            builder.domain(domain);
         }
         response.addHeader(HttpHeaders.SET_COOKIE, builder.build().toString());
     }
