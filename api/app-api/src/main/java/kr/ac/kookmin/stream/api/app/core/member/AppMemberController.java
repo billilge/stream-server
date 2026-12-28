@@ -33,7 +33,7 @@ public class AppMemberController implements AppMemberApi {
     @GetMapping("/me")
     public ApiResponse<MemberResponse> getMe(AppApiUser apiUser) {
         Member member = memberService.getById(apiUser.userId());
-        return ApiResponse.success(MemberResponse.from(member));
+        return ApiResponse.success(MemberResponse.from(member, memberService.isSignedUp(member.getId())));
     }
 
     @Override
