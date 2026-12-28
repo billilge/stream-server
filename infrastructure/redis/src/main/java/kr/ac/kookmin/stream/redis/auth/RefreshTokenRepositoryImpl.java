@@ -34,9 +34,8 @@ import org.springframework.stereotype.Repository;
  * 회원 단위로 지우려고 {@code refresh-token:member:{memberId}}에, 공용 비밀번호 변경 때 지우려고 {@code refresh-token:client:ADMIN}에
  * 해시 목록을 둔다. APP 토큰은 client 단위로 지울 일이 없어 목록에 넣지 않는다.
  * 목록 항목에는 TTL이 없어, 점수를 만료 시각으로 둔 ZSET에 넣고 넣을 때마다 만료된 항목을 지운다.
- * 목록에 남은 지워진 토큰은 다음 정리 때까지 남을 뿐이고, 없는 키를 지우는 건 아무 일도 하지 않는다.
  * <p>
- * Valkey에 닿지 못하거나 응답이 늦으면 rate limit처럼 503으로 응답한다. 그 밖의 예외는 버그일 수 있어 그대로 둔다.
+ * Valkey에 닿지 못하거나 응답이 늦을 때만 503이다. 그 밖의 예외는 버그일 수 있어 그대로 둔다.
  */
 @Repository
 @RequiredArgsConstructor
@@ -112,7 +111,7 @@ public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
         execute(() -> deleteAllIn(clientKey(client)));
     }
 
-    // 다른 목록에 남은 해시는 지운 토큰을 가리키게 되지만, 만료 시각에 정리된다
+    // 다른 목록에 남은 해시는 만료 시각에 정리된다. 없는 키를 지우는 건 아무 일도 하지 않는다
     private boolean deleteAllIn(String indexKey) {
         Set<String> tokenHashes = redisTemplate.opsForZSet().range(indexKey, 0, -1);
         if (tokenHashes != null && !tokenHashes.isEmpty()) {

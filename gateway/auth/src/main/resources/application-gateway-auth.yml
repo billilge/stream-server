@@ -7,7 +7,7 @@ jwt:
 cors:
   allowed-origins: ${CORS_ALLOWED_ORIGINS}
 
-# 학생 웹의 토큰 쿠키. 로컬 http에서만 secure를 끈다
+# 학생 웹의 리프레시 토큰 쿠키. 로컬 http에서만 secure를 끈다
 auth:
   cookie:
     secure: ${AUTH_COOKIE_SECURE:true}

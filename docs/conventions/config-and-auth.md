@@ -104,16 +104,16 @@ public enum Department {
 - 재발급하면 쓴 토큰을 `GETDEL`로 꺼내며 지우고 새 토큰을 준다(회전). 같은 토큰으로 동시에 와도 하나만 값을 받는다. role·부서는 토큰이 아니라 회원에서 다시 읽으므로, 권한 변경은 다음 재발급(최대 Access Token 수명) 안에 반영된다
 - 로그아웃(`POST /v1/auth/logout`)은 그 기기의 토큰만, 탈퇴는 회원의 토큰을 모두, 운영진 공용 비밀번호 변경은 `ADMIN` 토큰을 모두 지운다. 이미 발급된 Access Token은 만료까지 유효하다
 
-**토큰 전달 방식**은 클라이언트마다 다르다.
+**토큰 전달 방식**은 클라이언트마다 다르다. 액세스 토큰은 모두 응답 본문으로 받고 `Authorization: Bearer` 헤더로 보낸다.
 
-| 클라이언트 | 받기 | 보내기 |
+| 클라이언트 | 리프레시 토큰 받기 | 리프레시 토큰 보내기 |
 | --- | --- | --- |
-| 학생 웹(앱 웹뷰 포함) | HttpOnly 쿠키 `access_token`(`Path=/v1`, Access Token 수명)·`refresh_token`(`Path=/v1/auth`, Refresh Token 수명) | 쿠키 |
-| 운영진 콘솔 | 응답 본문 | `Authorization: Bearer` 헤더, 재발급·로그아웃은 본문 `refreshToken` |
+| 학생 웹(앱 웹뷰 포함) | HttpOnly 쿠키 `refresh_token`(`Path=/v1/auth`, Refresh Token 수명) | 쿠키 |
+| 운영진 콘솔 | 응답 본문 | 본문 `refreshToken` |
 
 - `AuthCookies`(`gateway:auth`)가 쿠키를 쓰고 지운다. 속성은 `auth.cookie.*`(`AUTH_COOKIE_SECURE`·`AUTH_COOKIE_SAME_SITE`·`AUTH_COOKIE_DOMAIN`)
 - 재발급·로그아웃은 리프레시 쿠키가 있으면 쿠키를, 없으면 본문을 쓴다. 재발급이 실패해도 쿠키를 지우지 않는다(동시 재발급에서 진 쪽이 이긴 쪽의 새 쿠키를 지우지 않게)
-- 쿠키를 쓰므로 CORS는 `allowCredentials`를 켜고 허용 origin을 정확한 값으로 둔다. CSRF는 `SameSite=Lax`에 기대므로 GET으로 데이터를 바꾸는 API를 만들지 않는다
+- 쿠키를 쓰므로 CORS는 `allowCredentials`를 켜고 허용 origin을 정확한 값으로 둔다. 쿠키는 `/v1/auth`에만 붙으므로 일반 API는 CSRF 대상이 아니다
 
 ### 4-2. PrincipalProvider
 
@@ -132,7 +132,7 @@ public interface PrincipalProvider {
 ### 4-3. 인증/인가 흐름
 
 ```
-HTTP Request (Authorization: Bearer <token> 또는 access_token 쿠키)
+HTTP Request (Authorization: Bearer <token>)
     ↓
 JwtAuthFilter                   — 토큰 검증 → SecurityContextHolder에 UserAuthentication 저장
                                   (권한: ADMIN/STUDENT + DEPT_*)
@@ -254,7 +254,7 @@ public enum PublicEndpoints {
 }
 ```
 
-> `TOKEN`은 Access Token이 만료됐을 때도 부르는 경로라 `JwtAuthFilter`가 헤더와 쿠키를 보지 않는다(`shouldNotFilter`). 다른 공개 경로는 헤더가 있으면 검사하므로, 만료된 토큰을 붙이면 401이다. 쿠키는 저절로 붙으므로 잘못된 쿠키는 401로 막지 않고 인증 없이 넘긴다.
+> `TOKEN`은 Access Token이 만료됐을 때도 부르는 경로라 `JwtAuthFilter`가 `Authorization` 헤더를 보지 않는다(`shouldNotFilter`). 다른 공개 경로는 헤더가 있으면 검사하므로, 만료된 토큰을 붙이면 401이다.
 
 2. `SecurityConfig`는 `PublicEndpoints.allPatterns()`를 permitAll 대상으로 쓴다(이미 배선되어 있다). role별 패턴은 `anyRequest`보다 먼저 선언한다.
 

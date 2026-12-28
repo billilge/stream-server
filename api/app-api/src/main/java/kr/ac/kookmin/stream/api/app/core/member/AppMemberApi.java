@@ -25,7 +25,7 @@ public interface AppMemberApi {
         description = """
             로그인한 회원의 이름·이메일·전화번호·역할·가입 완료 여부를 조회한다.
             전화번호는 하이픈 없이 숫자만 내려준다. 이메일이 등록되지 않은 회원은 email이 null이다.
-            role은 STUDENT 또는 ADMIN이다. 학생 웹은 토큰을 읽지 못하므로 관리자 탭 표시와 로그인 상태 확인에 이 API를 쓴다.
+            role은 STUDENT 또는 ADMIN이다. 회원 정보에서 읽으므로 운영진 지정·해제가 액세스 토큰 만료를 기다리지 않고 바로 보인다.
             signUpRequired가 true면 회원가입(전화번호·이메일·필수 약관 동의)이 필요하다.""")
     @ApiErrorCode(type = MemberErrorCode.class, codes = {"MEMBER_NOT_FOUND"})
     ApiResponse<MemberResponse> getMe(AppApiUser apiUser);

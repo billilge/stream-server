@@ -6,7 +6,7 @@ import kr.ac.kookmin.stream.auth.domain.token.domain.TokenClient;
 
 public interface RefreshTokenService {
 
-    /** 리프레시 토큰을 새로 만들어 저장하고 원문을 돌려준다. 서버는 해시만 저장하므로 원문은 이때만 알 수 있다. */
+    /** 새 토큰의 원문을 돌려준다. 서버는 해시만 저장하므로 원문은 이때만 알 수 있다. */
     String issue(Long memberId, TokenClient client, LocalDateTime expiresAt);
 
     /**

@@ -59,7 +59,7 @@ public class SecurityConfig {
         configuration.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
         // 엑셀 내보내기의 파일 이름을 브라우저 스크립트가 읽을 수 있게 연다
         configuration.setExposedHeaders(List.of(HttpHeaders.CONTENT_DISPOSITION));
-        // 학생 웹이 토큰 쿠키를 보내고 받는다. 허용 origin은 정확한 값이어야 한다(*는 쓸 수 없다)
+        // 학생 웹이 리프레시 토큰 쿠키를 보내고 받는다. 허용 origin은 정확한 값이어야 한다(*는 쓸 수 없다)
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
