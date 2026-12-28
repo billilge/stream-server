@@ -1,6 +1,5 @@
 package kr.ac.kookmin.stream.api.app.core.auth.usecase;
 
-import kr.ac.kookmin.stream.api.app.core.auth.response.TokenRefreshResponse;
 import kr.ac.kookmin.stream.auth.domain.token.domain.RefreshToken;
 import kr.ac.kookmin.stream.auth.domain.token.domain.RefreshTokenErrorCode;
 import kr.ac.kookmin.stream.auth.domain.token.service.RefreshTokenService;
@@ -8,6 +7,7 @@ import kr.ac.kookmin.stream.common.BusinessException;
 import kr.ac.kookmin.stream.member.domain.member.domain.Member;
 import kr.ac.kookmin.stream.member.domain.member.service.MemberService;
 import kr.ac.kookmin.stream.security.AuthTokenIssuer;
+import kr.ac.kookmin.stream.security.AuthTokens;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -24,7 +24,7 @@ public class TokenRefreshUseCase {
     private final MemberService memberService;
     private final AuthTokenIssuer authTokenIssuer;
 
-    public TokenRefreshResponse refresh(String rawRefreshToken) {
+    public AuthTokens refresh(String rawRefreshToken) {
         RefreshToken consumed = refreshTokenService.consume(rawRefreshToken);
         // 탈퇴한 회원은 조회되지 않는다
         Member member = memberService.findById(consumed.getMemberId())
@@ -32,6 +32,6 @@ public class TokenRefreshUseCase {
 
         String accessToken = authTokenIssuer.issue(member.getId(), member.getRole(), member.getCouncilDepartment());
         String refreshToken = refreshTokenService.issue(member.getId(), consumed.getClient(), authTokenIssuer.refreshTokenExpiresAt());
-        return new TokenRefreshResponse(accessToken, refreshToken);
+        return new AuthTokens(accessToken, refreshToken);
     }
 }

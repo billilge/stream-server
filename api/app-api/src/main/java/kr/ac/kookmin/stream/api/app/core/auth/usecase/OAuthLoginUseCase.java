@@ -1,7 +1,6 @@
 package kr.ac.kookmin.stream.api.app.core.auth.usecase;
 
 import java.util.Arrays;
-import kr.ac.kookmin.stream.api.app.core.auth.response.OAuthLoginResponse;
 import kr.ac.kookmin.stream.auth.domain.oauth.domain.OAuthLoginCommand;
 import kr.ac.kookmin.stream.auth.domain.oauth.domain.OAuthUserInfo;
 import kr.ac.kookmin.stream.auth.domain.oauth.service.OAuthService;
@@ -13,6 +12,7 @@ import kr.ac.kookmin.stream.member.domain.member.domain.MemberConfigKeys;
 import kr.ac.kookmin.stream.member.domain.member.domain.MemberProfileCommand;
 import kr.ac.kookmin.stream.member.domain.member.service.MemberService;
 import kr.ac.kookmin.stream.security.AuthTokenIssuer;
+import kr.ac.kookmin.stream.security.AuthTokens;
 import kr.ac.kookmin.stream.welfare.domain.fee.service.PayerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -37,7 +37,7 @@ public class OAuthLoginUseCase {
     private final AuthTokenIssuer authTokenIssuer;
     private final RefreshTokenService refreshTokenService;
 
-    public OAuthLoginResponse login(OAuthLoginCommand command) {
+    public Result login(OAuthLoginCommand command) {
         OAuthUserInfo userInfo = oauthService.authenticate(command);
         Member member = findOrRegister(userInfo);
         // 미가입 레거시 납부자가 가입하면 로그인마다 명부 행과 연결을 시도한다. 이미 연결됐으면 바로 끝난다
@@ -47,7 +47,7 @@ public class OAuthLoginUseCase {
         String refreshToken = refreshTokenService.issue(member.getId(), TokenClient.APP, authTokenIssuer.refreshTokenExpiresAt());
         // 회원을 이번에 만들었는지가 아니라 저장된 전화번호·이메일·동의 기록으로 판단한다. 회원가입 화면에서 이탈한 회원도 다시 가입 화면을 본다
         boolean signUpRequired = !memberService.isSignedUp(member.getId());
-        return new OAuthLoginResponse(accessToken, refreshToken, member.getName(), signUpRequired);
+        return new Result(new AuthTokens(accessToken, refreshToken), member.getName(), signUpRequired);
     }
 
     private Member findOrRegister(OAuthUserInfo userInfo) {
@@ -76,4 +76,10 @@ public class OAuthLoginUseCase {
         oauthService.link(userInfo.provider(), userInfo.providerUserId(), member.getId());
         return member;
     }
+
+    public record Result(
+        AuthTokens tokens,
+        String name,
+        boolean signUpRequired
+    ) {}
 }
