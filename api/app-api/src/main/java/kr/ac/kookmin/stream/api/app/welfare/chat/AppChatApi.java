@@ -42,7 +42,7 @@ public interface AppChatApi {
             + "지난 대화는 서버가 DB에서 꺼내 함께 보내므로 요청에는 이번 질문만 담는다. "
             + "채팅방에 들어올 때 프론트가 UUID로 conversationId를 만들어 그 방의 질문마다 같은 값을 보낸다. "
             + "이력은 같은 conversationId의 최근 10개만 붙는다.")
-    @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT", "RATE_LIMIT_EXCEEDED"})
+    @ApiErrorCode(type = CommonErrorCode.class, codes = {"INVALID_INPUT", "RATE_LIMIT_EXCEEDED", "SERVICE_UNAVAILABLE"})
     void sendMessage(AppApiUser apiUser, ChatMessageCreateRequest request, HttpServletResponse response)
         throws IOException;
 

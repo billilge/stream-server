@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * 키마다 요청 횟수를 세어 한도 안인지 판단한다. 구현은 {@code infrastructure:redis}가 맡는다.
  * <p>
- * 횟수를 세는 저장소에 닿지 못하면 허용한다. 잠시 한도가 안 걸리는 것보다 로그인·챗봇이 멈추는 쪽이 더 나쁘다.
+ * 횟수를 세는 저장소에 닿지 못하면 허용하지 않고 {@link CommonErrorCode#SERVICE_UNAVAILABLE}로 {@link BusinessException}을 던진다.
  */
 public interface RateLimiter {
 
