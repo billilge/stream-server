@@ -5,6 +5,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import kr.ac.kookmin.stream.security.AuthCookies;
 import kr.ac.kookmin.stream.security.PublicEndpoints;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -29,20 +30,36 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         return PublicEndpoints.TOKEN.matches(request.getRequestURI());
     }
 
+    // 헤더(운영진 콘솔)를 먼저 보고, 없으면 액세스 쿠키(학생 웹)를 본다.
+    // 쿠키는 모든 요청에 저절로 붙으므로 잘못된 쿠키는 401로 막지 않고 인증 없이 넘긴다. 인증이 필요한 API는 그대로 401이다
     @Override
     protected void doFilterInternal(
         HttpServletRequest request,
         HttpServletResponse response,
         FilterChain filterChain
     ) throws ServletException, IOException {
-        String token = resolveToken(request);
-        if (token != null) {
-            SecurityContextHolder.getContext().setAuthentication(UserAuthentication.of(jwtProvider.parse(token), token));
+        String headerToken = resolveHeaderToken(request);
+        if (headerToken != null) {
+            authenticate(headerToken, jwtProvider.parse(headerToken));
+        } else {
+            AuthCookies.read(request, AuthCookies.ACCESS_TOKEN).ifPresent(this::authenticateIfValid);
         }
         filterChain.doFilter(request, response);
     }
 
-    private String resolveToken(HttpServletRequest request) {
+    private void authenticateIfValid(String cookieToken) {
+        try {
+            authenticate(cookieToken, jwtProvider.parse(cookieToken));
+        } catch (InvalidTokenException ignored) {
+            // 인증 없이 넘긴다
+        }
+    }
+
+    private void authenticate(String token, JwtPayload payload) {
+        SecurityContextHolder.getContext().setAuthentication(UserAuthentication.of(payload, token));
+    }
+
+    private String resolveHeaderToken(HttpServletRequest request) {
         String header = request.getHeader(AUTHORIZATION_HEADER);
         if (header == null || !header.startsWith(BEARER_PREFIX)) {
             return null;
