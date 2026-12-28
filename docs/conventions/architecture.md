@@ -55,7 +55,7 @@ root
     ├── db/               # JPA Entity, Repository 구현체, Flyway 마이그레이션 (MySQL)
     ├── client/           # 외부 API 클라이언트 구현체
     ├── outbox/           # 아웃박스 릴레이 (테이블·폴러·재발행). 특정 도메인을 모름
-    └── redis/            # Redis 연결과 Redis 기반 구현체 (RateLimiter 구현 — Bucket4j)
+    └── redis/            # Redis 연결과 Redis 기반 구현체 (RateLimiter 구현 — Bucket4j, 리프레시 토큰 저장소)
 ```
 
 - `core`·`core:domain`은 **코드 없는 빈 컨테이너**다. 실제 코드는 리프 모듈에만 둔다.
@@ -181,7 +181,7 @@ gateway:ratelimit → core:common                   (RateLimiter 포트, Princip
 infrastructure:db     → core:domain:{도메인}, core:common   (공개 {Domain}Repository 구현)
 infrastructure:client → core:domain:{도메인}, core:common   (공개 {Domain}Client 구현)
 infrastructure:outbox → core:common                         (OutboxWriter 구현 + 이벤트 타입, 도메인 모름)
-infrastructure:redis  → core:common                         (RateLimiter 구현, 도메인 모름)
+infrastructure:redis  → core:common, core:domain:auth       (RateLimiter·RefreshTokenRepository 구현)
 
 core:domain:{도메인} → core:common                 (+ common.event, OutboxWriter 포트)
 core:domain:{도메인} ↛ core:domain:{다른도메인}    (금지)
@@ -189,7 +189,7 @@ core:common → (프로젝트 내 의존 없음)
 ```
 
 - `core:domain:{도메인}`은 런타임으로 `core:common`에만 의존한다. 다른 도메인·web·security·JPA·**Modulith core**에는 의존하지 않는다. Spring은 DI용 `spring-context`, 트랜잭션·이벤트 리스너용 `spring-tx`만 쓰고, `@ApplicationModule` 경계 선언용 `spring-modulith-api`만 `compileOnly`로 둔다(4-3절·377줄 표).
-- `infrastructure:*`는 각 도메인의 공개 인터페이스를 구현하므로 해당 `core:domain:{도메인}`에 의존하되(단 `outbox`·`redis` 제외), 도메인의 `service.impl`에는 접근하지 않는다.
+- `infrastructure:*`는 각 도메인의 공개 인터페이스를 구현하므로 해당 `core:domain:{도메인}`에 의존하되(단 `outbox` 제외), 도메인의 `service.impl`에는 접근하지 않는다.
 - `core:common`은 어떤 도메인 개념도 담지 않는다(`{Domain}Id` 같은 값 타입 금지). 순수 기술 어휘 + 인증 추상(PrincipalProvider·Role·Department) + 크로스 도메인 이벤트 타입 + 아웃박스·요청 한도 같은 기술 포트만 둔다.
 - 모듈 간 의존은 원칙적으로 `implementation`을 쓴다. `api`로 노출하면 전이 의존으로 레이어가 오염된다.
 
@@ -398,7 +398,7 @@ Data Access    {Domain}Repository / {Domain}Client 인터페이스  → core:dom
 | `infrastructure:db` | `core:domain:{도메인}` + `core:common` + JPA / Flyway / MySQL 드라이버 |
 | `infrastructure:client` | `core:domain:{도메인}` + `core:common` + `spring-web`/RestClient, Jackson 등 |
 | `infrastructure:outbox` | `core:common` + `spring-context`(스케줄링·`ApplicationEventPublisher`) + JPA. **도메인 모듈 의존 없음** |
-| `infrastructure:redis` | `core:common` + Spring Data Redis(Lettuce) + Bucket4j |
+| `infrastructure:redis` | `core:common`, `core:domain:auth` + Spring Data Redis(Lettuce) + Bucket4j |
 
 ---
 
