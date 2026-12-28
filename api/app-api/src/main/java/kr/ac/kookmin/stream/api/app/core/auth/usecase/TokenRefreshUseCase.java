@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
  * 리프레시 토큰으로 새 액세스 토큰과 새 리프레시 토큰을 발급한다. 쓴 리프레시 토큰은 지운다.
  * <p>
  * role·학생회 부서는 토큰이 아니라 회원에서 다시 읽는다. 새 토큰은 쓴 토큰의 client를 이어받는다.
- * 한 트랜잭션으로 묶지 않는다. 묶으면 회원이 없을 때 롤백되어 쓴 토큰이 되살아난다.
  */
 @Component
 @RequiredArgsConstructor

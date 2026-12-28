@@ -24,6 +24,7 @@ public class SharedPasswordChangeUseCase {
     private final PasswordHasher passwordHasher;
     private final RefreshTokenService refreshTokenService;
 
+    // 토큰은 Valkey라 트랜잭션 밖이지만, 마지막에 지워 실패하면 비밀번호 변경도 롤백된다
     @Transactional
     public void change(String currentPassword, String newPassword) {
         validateCurrentPassword(currentPassword);
