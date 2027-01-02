@@ -111,7 +111,7 @@ public enum Department {
 | 학생 웹(앱 웹뷰 포함) | HttpOnly 쿠키 `refresh_token`(`Path=/v1/auth`, Refresh Token 수명) | 쿠키 |
 | 운영진 콘솔 | 응답 본문 | 본문 `refreshToken` |
 
-- `AuthCookies`(`gateway:auth`)가 쿠키를 쓰고 지운다. 속성은 `auth.cookie.*`(`AUTH_COOKIE_SECURE`·`AUTH_COOKIE_SAME_SITE`·`AUTH_COOKIE_DOMAIN`)
+- 쿠키는 `CookieWriter`(`common-api`)가 쓰고 지운다. 속성은 `auth.cookie.*`(`AUTH_COOKIE_SECURE`·`AUTH_COOKIE_SAME_SITE`·`AUTH_COOKIE_DOMAIN`, `AuthCookieProperties`)이고, 이름·경로·수명은 쿠키를 쓰는 컨트롤러가 정한다
 - 재발급·로그아웃은 리프레시 쿠키가 있으면 쿠키를, 없으면 본문을 쓴다. 재발급이 실패해도 쿠키를 지우지 않는다(동시 재발급에서 진 쪽이 이긴 쪽의 새 쿠키를 지우지 않게)
 - 쿠키를 쓰므로 CORS는 `allowCredentials`를 켜고 허용 origin을 정확한 값으로 둔다. 쿠키는 `/v1/auth`에만 붙으므로 일반 API는 CSRF 대상이 아니다
 

@@ -11,12 +11,13 @@ import kr.ac.kookmin.stream.api.app.core.auth.response.TokenRefreshResponse;
 import kr.ac.kookmin.stream.api.app.core.auth.usecase.OAuthLoginResult;
 import kr.ac.kookmin.stream.api.app.core.auth.usecase.OAuthLoginUseCase;
 import kr.ac.kookmin.stream.api.app.core.auth.usecase.TokenRefreshUseCase;
+import kr.ac.kookmin.stream.api.common.cookie.CookieWriter;
 import kr.ac.kookmin.stream.api.common.dto.ApiResponse;
 import kr.ac.kookmin.stream.auth.domain.oauth.domain.OAuthProvider;
 import kr.ac.kookmin.stream.auth.domain.token.domain.RefreshTokenErrorCode;
 import kr.ac.kookmin.stream.auth.domain.token.service.RefreshTokenService;
 import kr.ac.kookmin.stream.common.BusinessException;
-import kr.ac.kookmin.stream.security.AuthCookies;
+import kr.ac.kookmin.stream.security.AuthTokenIssuer;
 import kr.ac.kookmin.stream.security.AuthTokens;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.CookieValue;
@@ -31,10 +32,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AppAuthController implements AppAuthApi {
 
+    // 재발급·로그아웃에만 붙는다
+    private static final String REFRESH_TOKEN_COOKIE = "refresh_token";
+    private static final String REFRESH_TOKEN_COOKIE_PATH = "/v1/auth";
+
     private final OAuthLoginUseCase oauthLoginUseCase;
     private final TokenRefreshUseCase tokenRefreshUseCase;
     private final RefreshTokenService refreshTokenService;
-    private final AuthCookies authCookies;
+    private final AuthTokenIssuer authTokenIssuer;
+    private final CookieWriter cookieWriter;
 
     @Override
     @PostMapping("/login/{provider}")
@@ -44,7 +50,7 @@ public class AppAuthController implements AppAuthApi {
         HttpServletResponse httpResponse
     ) {
         OAuthLoginResult result = oauthLoginUseCase.login(request.toCommand(OAuthProvider.from(provider)));
-        authCookies.writeRefreshToken(httpResponse, result.tokens().refreshToken());
+        writeRefreshTokenCookie(httpResponse, result.tokens().refreshToken());
         return ApiResponse.success(new OAuthLoginResponse(result.tokens().accessToken(), result.name(), result.signUpRequired()));
     }
 
@@ -52,13 +58,13 @@ public class AppAuthController implements AppAuthApi {
     @Override
     @PostMapping("/refresh")
     public ApiResponse<TokenRefreshResponse> refresh(
-        @CookieValue(name = AuthCookies.REFRESH_TOKEN, required = false) String cookieRefreshToken,
+        @CookieValue(name = REFRESH_TOKEN_COOKIE, required = false) String cookieRefreshToken,
         @RequestBody(required = false) TokenRefreshRequest request,
         HttpServletResponse httpResponse
     ) {
         if (hasText(cookieRefreshToken)) {
             AuthTokens tokens = tokenRefreshUseCase.refresh(cookieRefreshToken);
-            authCookies.writeRefreshToken(httpResponse, tokens.refreshToken());
+            writeRefreshTokenCookie(httpResponse, tokens.refreshToken());
             return ApiResponse.success(TokenRefreshResponse.accessTokenOnly(tokens));
         }
         String bodyToken = Optional.ofNullable(request).map(TokenRefreshRequest::refreshToken)
@@ -70,15 +76,20 @@ public class AppAuthController implements AppAuthApi {
     @Override
     @PostMapping("/logout")
     public ApiResponse<Void> logout(
-        @CookieValue(name = AuthCookies.REFRESH_TOKEN, required = false) String cookieRefreshToken,
+        @CookieValue(name = REFRESH_TOKEN_COOKIE, required = false) String cookieRefreshToken,
         @RequestBody(required = false) LogoutRequest request,
         HttpServletResponse httpResponse
     ) {
         Optional.ofNullable(cookieRefreshToken).filter(AppAuthController::hasText)
             .or(() -> Optional.ofNullable(request).map(LogoutRequest::refreshToken).filter(AppAuthController::hasText))
             .ifPresent(refreshTokenService::revoke);
-        authCookies.clearRefreshToken(httpResponse);
+        cookieWriter.delete(httpResponse, REFRESH_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE_PATH);
         return ApiResponse.success();
+    }
+
+    private void writeRefreshTokenCookie(HttpServletResponse httpResponse, String refreshToken) {
+        cookieWriter.write(httpResponse, REFRESH_TOKEN_COOKIE, refreshToken, REFRESH_TOKEN_COOKIE_PATH,
+            authTokenIssuer.refreshTokenExpiry());
     }
 
     private static boolean hasText(String value) {
