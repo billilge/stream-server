@@ -106,11 +106,8 @@ public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
     }
 
     @Override
-    public void deleteAllByClient(TokenClient client) {
-        if (client != INDEXED_CLIENT) {
-            throw new UnsupportedOperationException(client + " 토큰은 목록을 두지 않아 한꺼번에 지울 수 없습니다");
-        }
-        execute(() -> deleteAllIn(clientKey(client)));
+    public void deleteAllAdminLogins() {
+        execute(() -> deleteAllIn(clientKey(INDEXED_CLIENT)));
     }
 
     // 다른 목록에 남은 해시는 만료 시각에 정리된다. 없는 키를 지우는 건 아무 일도 하지 않는다

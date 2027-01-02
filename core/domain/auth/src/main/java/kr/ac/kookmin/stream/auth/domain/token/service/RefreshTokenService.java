@@ -20,5 +20,6 @@ public interface RefreshTokenService {
 
     void revokeAll(Long memberId);
 
-    void revokeAllByClient(TokenClient client);
+    /** 운영진 로그인(ADMIN)으로 받은 토큰을 모두 지운다. 공용 비밀번호를 바꿀 때 쓴다. */
+    void revokeAllAdminLogins();
 }

@@ -2,7 +2,6 @@ package kr.ac.kookmin.stream.api.admin.core.auth.usecase;
 
 import kr.ac.kookmin.stream.auth.domain.admin.domain.AdminAuthConfigKeys;
 import kr.ac.kookmin.stream.auth.domain.admin.domain.AdminAuthErrorCode;
-import kr.ac.kookmin.stream.auth.domain.token.domain.TokenClient;
 import kr.ac.kookmin.stream.auth.domain.token.service.RefreshTokenService;
 import kr.ac.kookmin.stream.common.BusinessException;
 import kr.ac.kookmin.stream.internal.domain.config.service.AdminConfigValueService;
@@ -29,7 +28,7 @@ public class SharedPasswordChangeUseCase {
     public void change(String currentPassword, String newPassword) {
         validateCurrentPassword(currentPassword);
         adminConfigValueService.upsertValue(AdminAuthConfigKeys.PASSWORD_HASH, passwordHasher.hash(newPassword));
-        refreshTokenService.revokeAllByClient(TokenClient.ADMIN);
+        refreshTokenService.revokeAllAdminLogins();
     }
 
     private void validateCurrentPassword(String currentPassword) {

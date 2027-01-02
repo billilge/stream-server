@@ -49,8 +49,8 @@ class RefreshTokenServiceImpl implements RefreshTokenService {
     }
 
     @Override
-    public void revokeAllByClient(TokenClient client) {
-        refreshTokenRepository.deleteAllByClient(client);
+    public void revokeAllAdminLogins() {
+        refreshTokenRepository.deleteAllAdminLogins();
     }
 
     private String generate() {
