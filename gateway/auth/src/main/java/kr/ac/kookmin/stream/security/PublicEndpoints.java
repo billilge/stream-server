@@ -26,6 +26,11 @@ public enum PublicEndpoints {
     AUTH(List.of(
         "/v1/auth/login/*"
     )),
+    // 액세스 토큰이 만료됐을 때도 부르므로 JwtAuthFilter가 Authorization 헤더를 보지 않는다
+    TOKEN(List.of(
+        "/v1/auth/refresh",
+        "/v1/auth/logout"
+    )),
     ADMIN_AUTH(List.of(
         "/v1/admin/auth/login"
     )),
@@ -33,10 +38,6 @@ public enum PublicEndpoints {
     DISPLAY(List.of(
         "/v1/display"
     ));
-
-    private static final List<PathPattern> ALL_PATH_PATTERNS = Arrays.stream(values())
-        .flatMap(endpoints -> endpoints.pathPatterns.stream())
-        .toList();
 
     private final List<String> patterns;
     private final List<PathPattern> pathPatterns;
@@ -53,9 +54,12 @@ public enum PublicEndpoints {
             .toArray(String[]::new);
     }
 
-    public static boolean isPublic(String path) {
+    public boolean matches(String path) {
         PathContainer pathContainer = PathContainer.parsePath(path);
-        return ALL_PATH_PATTERNS.stream()
-            .anyMatch(pathPattern -> pathPattern.matches(pathContainer));
+        return pathPatterns.stream().anyMatch(pathPattern -> pathPattern.matches(pathContainer));
+    }
+
+    public static boolean isPublic(String path) {
+        return Arrays.stream(values()).anyMatch(endpoints -> endpoints.matches(path));
     }
 }

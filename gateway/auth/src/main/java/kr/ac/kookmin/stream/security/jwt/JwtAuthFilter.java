@@ -5,6 +5,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import kr.ac.kookmin.stream.security.PublicEndpoints;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,6 +21,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     public static JwtAuthFilter of(JwtProvider jwtProvider) {
         return new JwtAuthFilter(jwtProvider);
+    }
+
+    // 만료된 액세스 토큰을 붙인 채 재발급을 불러도 401이 나지 않게 한다
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return PublicEndpoints.TOKEN.matches(request.getRequestURI());
     }
 
     @Override

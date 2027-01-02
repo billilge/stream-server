@@ -59,5 +59,5 @@ infrastructure/
 ├── db                          # JPA Entity, RepositoryImpl, Flyway (MySQL)
 ├── client                      # 외부 API 클라이언트 구현
 ├── outbox                      # 아웃박스 릴레이 (폴러·재발행)
-└── redis                       # Redis 연결, RateLimiter 구현 (Bucket4j)
+└── redis                       # Redis 연결, RateLimiter 구현 (Bucket4j), 리프레시 토큰 저장소
 ```

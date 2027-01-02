@@ -23,8 +23,10 @@ public interface AppMemberApi {
     /** 내 정보 조회. 설정 화면의 계정 정보 카드가 쓴다. */
     @Operation(summary = "내 정보 조회",
         description = """
-            로그인한 회원의 이름·이메일·전화번호를 조회한다.
-            전화번호는 하이픈 없이 숫자만 내려준다. 이메일이 등록되지 않은 회원은 email이 null이다.""")
+            로그인한 회원의 이름·이메일·전화번호·역할·가입 완료 여부를 조회한다.
+            전화번호는 하이픈 없이 숫자만 내려준다. 이메일이 등록되지 않은 회원은 email이 null이다.
+            role은 STUDENT 또는 ADMIN이다. 회원 정보에서 읽으므로 운영진 지정·해제가 액세스 토큰 만료를 기다리지 않고 바로 보인다.
+            signUpRequired가 true면 회원가입(전화번호·이메일·필수 약관 동의)이 필요하다.""")
     @ApiErrorCode(type = MemberErrorCode.class, codes = {"MEMBER_NOT_FOUND"})
     ApiResponse<MemberResponse> getMe(AppApiUser apiUser);
 
@@ -73,6 +75,7 @@ public interface AppMemberApi {
             같은 학교 계정으로 다시 로그인하면 새 회원으로 가입되어 회원가입부터 다시 해야 한다.
             지난 대여·신청 기록은 남고, 운영진 화면에는 탈퇴한 회원으로 표시된다.
             이미 발급된 액세스 토큰은 만료될 때까지 남으므로, 앱은 탈퇴 성공 뒤 저장한 토큰을 지우고 로그인 화면으로 보낸다.""")
+    @ApiErrorCode(type = CommonErrorCode.class, codes = {"SERVICE_UNAVAILABLE"})
     @ApiErrorCode(type = MemberErrorCode.class, codes = {"MEMBER_NOT_FOUND"})
     ApiResponse<Void> withdraw(AppApiUser apiUser);
 }
