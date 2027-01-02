@@ -20,6 +20,7 @@ import kr.ac.kookmin.stream.auth.domain.token.service.RefreshTokenService;
 import kr.ac.kookmin.stream.common.BusinessException;
 import kr.ac.kookmin.stream.security.AuthTokenIssuer;
 import lombok.RequiredArgsConstructor;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -62,13 +63,13 @@ public class AppAuthController implements AppAuthApi {
         @RequestBody(required = false) TokenRefreshRequest request,
         HttpServletResponse httpResponse
     ) {
-        if (hasText(cookieRefreshToken)) {
+        if (StringUtils.hasText(cookieRefreshToken)) {
             AuthTokens tokens = tokenRefreshUseCase.refresh(cookieRefreshToken);
             writeRefreshTokenCookie(httpResponse, tokens.refreshToken());
             return ApiResponse.success(TokenRefreshResponse.accessTokenOnly(tokens));
         }
         String bodyToken = Optional.ofNullable(request).map(TokenRefreshRequest::refreshToken)
-            .filter(AppAuthController::hasText)
+            .filter(StringUtils::hasText)
             .orElseThrow(() -> new BusinessException(RefreshTokenErrorCode.INVALID_REFRESH_TOKEN));
         return ApiResponse.success(TokenRefreshResponse.from(tokenRefreshUseCase.refresh(bodyToken)));
     }
@@ -80,8 +81,8 @@ public class AppAuthController implements AppAuthApi {
         @RequestBody(required = false) LogoutRequest request,
         HttpServletResponse httpResponse
     ) {
-        Optional.ofNullable(cookieRefreshToken).filter(AppAuthController::hasText)
-            .or(() -> Optional.ofNullable(request).map(LogoutRequest::refreshToken).filter(AppAuthController::hasText))
+        Optional.ofNullable(cookieRefreshToken).filter(StringUtils::hasText)
+            .or(() -> Optional.ofNullable(request).map(LogoutRequest::refreshToken).filter(StringUtils::hasText))
             .ifPresent(refreshTokenService::revoke);
         cookieWriter.delete(httpResponse, REFRESH_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE_PATH);
         return ApiResponse.success();
@@ -90,9 +91,5 @@ public class AppAuthController implements AppAuthApi {
     private void writeRefreshTokenCookie(HttpServletResponse httpResponse, String refreshToken) {
         cookieWriter.write(httpResponse, REFRESH_TOKEN_COOKIE, refreshToken, REFRESH_TOKEN_COOKIE_PATH,
             authTokenIssuer.refreshTokenExpiry());
-    }
-
-    private static boolean hasText(String value) {
-        return value != null && !value.isBlank();
     }
 }
