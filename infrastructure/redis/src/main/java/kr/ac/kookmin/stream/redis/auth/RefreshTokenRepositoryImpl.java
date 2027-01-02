@@ -1,5 +1,6 @@
 package kr.ac.kookmin.stream.redis.auth;
 
+import io.lettuce.core.RedisLoadingException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -23,6 +24,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.RedisConnectionFailureException;
+import org.springframework.data.redis.RedisSystemException;
 import org.springframework.data.redis.core.RedisOperations;
 import org.springframework.data.redis.core.SessionCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -35,7 +37,7 @@ import org.springframework.stereotype.Repository;
  * 해시 목록을 둔다. APP 토큰은 client 단위로 지울 일이 없어 목록에 넣지 않는다.
  * 목록 항목에는 TTL이 없어, 점수를 만료 시각으로 둔 ZSET에 넣고 넣을 때마다 만료된 항목을 지운다.
  * <p>
- * Valkey에 닿지 못하거나 응답이 늦을 때만 503이다. 그 밖의 예외는 버그일 수 있어 그대로 둔다.
+ * Valkey에 닿지 못하거나, 응답이 늦거나, 재시작 뒤 데이터를 읽는 중일 때만 503이다. 그 밖의 예외는 버그일 수 있어 그대로 둔다.
  */
 @Repository
 @RequiredArgsConstructor
@@ -125,6 +127,13 @@ public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
             return command.get();
         } catch (RedisConnectionFailureException | QueryTimeoutException e) {
             log.warn("Valkey에 닿지 못해 리프레시 토큰을 처리하지 못했습니다.", e);
+            throw new BusinessException(CommonErrorCode.SERVICE_UNAVAILABLE);
+        } catch (RedisSystemException e) {
+            // 재시작 뒤 AOF를 다시 읽는 동안 명령마다 LOADING으로 거절된다. 그 밖의 명령 오류는 버그일 수 있어 그대로 둔다
+            if (!(e.getCause() instanceof RedisLoadingException)) {
+                throw e;
+            }
+            log.warn("Valkey가 데이터를 읽는 중이라 리프레시 토큰을 처리하지 못했습니다.", e);
             throw new BusinessException(CommonErrorCode.SERVICE_UNAVAILABLE);
         }
     }
