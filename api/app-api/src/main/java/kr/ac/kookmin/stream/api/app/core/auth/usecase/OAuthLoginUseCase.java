@@ -12,7 +12,6 @@ import kr.ac.kookmin.stream.member.domain.member.domain.MemberConfigKeys;
 import kr.ac.kookmin.stream.member.domain.member.domain.MemberProfileCommand;
 import kr.ac.kookmin.stream.member.domain.member.service.MemberService;
 import kr.ac.kookmin.stream.security.AuthTokenIssuer;
-import kr.ac.kookmin.stream.security.AuthTokens;
 import kr.ac.kookmin.stream.welfare.domain.fee.service.PayerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
