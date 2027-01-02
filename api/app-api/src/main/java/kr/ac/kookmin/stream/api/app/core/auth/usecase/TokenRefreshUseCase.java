@@ -30,7 +30,7 @@ public class TokenRefreshUseCase {
             .orElseThrow(() -> new BusinessException(RefreshTokenErrorCode.INVALID_REFRESH_TOKEN));
 
         String accessToken = authTokenIssuer.issue(member.getId(), member.getRole(), member.getCouncilDepartment());
-        String refreshToken = refreshTokenService.issue(member.getId(), consumed.getClient(), authTokenIssuer.refreshTokenExpiresAt());
+        String refreshToken = refreshTokenService.issue(member.getId(), consumed.getClient(), authTokenIssuer.calculateRefreshTokenExpiresAt());
         return new AuthTokens(accessToken, refreshToken);
     }
 }

@@ -28,7 +28,7 @@ public class AuthTokenIssuer {
     }
 
     // 리프레시 토큰은 도메인이 저장하지만 만료 설정은 액세스 토큰과 함께 여기 둔다. 도메인 모듈은 설정을 바인딩할 수 없다
-    public LocalDateTime refreshTokenExpiresAt() {
+    public LocalDateTime calculateRefreshTokenExpiresAt() {
         return LocalDateTime.now(DateUtil.KST).plus(refreshTokenExpiry());
     }
 

@@ -38,7 +38,7 @@ public class AdminLoginUseCase {
         validateAdmin(member);
 
         String accessToken = authTokenIssuer.issue(member.getId(), member.getRole(), member.getCouncilDepartment());
-        String refreshToken = refreshTokenService.issue(member.getId(), TokenClient.ADMIN, authTokenIssuer.refreshTokenExpiresAt());
+        String refreshToken = refreshTokenService.issue(member.getId(), TokenClient.ADMIN, authTokenIssuer.calculateRefreshTokenExpiresAt());
         return new AdminLoginResponse(accessToken, refreshToken, member.getName(), member.getCouncilDepartment());
     }
 
