@@ -53,7 +53,7 @@ public class RedisExecutor {
 
     // 안에서 보낸 명령의 결과는 exec 때 한꺼번에 나온다
     public List<Object> inTransaction(Consumer<RedisOperations<String, String>> commands) {
-        return redisTemplate.execute(new SessionCallback<List<Object>>() {
+        return execute(() -> redisTemplate.execute(new SessionCallback<List<Object>>() {
             @Override
             @SuppressWarnings("unchecked")
             public <K, V> List<Object> execute(RedisOperations<K, V> operations) throws DataAccessException {
@@ -62,6 +62,6 @@ public class RedisExecutor {
                 commands.accept(ops);
                 return ops.exec();
             }
-        });
+        }));
     }
 }

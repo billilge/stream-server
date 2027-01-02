@@ -47,13 +47,11 @@ public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
         String value = refreshToken.getMemberId() + DELIMITER + refreshToken.getClient().name() + DELIMITER + expiresAt;
         List<String> indexKeys = indexKeys(refreshToken.getMemberId(), refreshToken.getClient());
 
-        redisExecutor.run(() -> {
-            Map<String, Duration> indexTtls = indexKeys.stream()
-                .collect(Collectors.toMap(key -> key, key -> expiringIndex.keyTtlAtLeast(key, ttl)));
-            redisExecutor.inTransaction(ops -> {
-                ops.opsForValue().set(tokenKey(tokenHash), value, ttl);
-                indexKeys.forEach(key -> expiringIndex.add(ops, key, tokenHash, expiresAt, now, indexTtls.get(key)));
-            });
+        Map<String, Duration> indexTtls = redisExecutor.execute(() -> indexKeys.stream()
+            .collect(Collectors.toMap(key -> key, key -> expiringIndex.keyTtlAtLeast(key, ttl))));
+        redisExecutor.inTransaction(ops -> {
+            ops.opsForValue().set(tokenKey(tokenHash), value, ttl);
+            indexKeys.forEach(key -> expiringIndex.add(ops, key, tokenHash, expiresAt, now, indexTtls.get(key)));
         });
     }
 
