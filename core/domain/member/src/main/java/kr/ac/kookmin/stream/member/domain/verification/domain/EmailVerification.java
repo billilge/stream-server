@@ -1,11 +1,8 @@
 package kr.ac.kookmin.stream.member.domain.verification.domain;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.HexFormat;
+import kr.ac.kookmin.stream.common.HashUtil;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
@@ -33,7 +30,7 @@ public class EmailVerification {
     private LocalDateTime verifiedAt;
 
     public static EmailVerification create(Long memberId, String email, String code, LocalDateTime now) {
-        return new EmailVerification(null, memberId, email, hash(code), now, 0, null);
+        return new EmailVerification(null, memberId, email, HashUtil.hashSha256(code), now, 0, null);
     }
 
     public static EmailVerification of(
@@ -69,7 +66,7 @@ public class EmailVerification {
     }
 
     public boolean matchesCode(String code) {
-        return codeHash.equals(hash(code));
+        return codeHash.equals(HashUtil.hashSha256(code));
     }
 
     public void recordFailedAttempt() {
@@ -82,14 +79,5 @@ public class EmailVerification {
 
     public boolean canSignUpWith(String email, LocalDateTime now) {
         return isFor(email) && isVerified() && now.isBefore(verifiedAt.plus(SIGN_UP_VALIDITY));
-    }
-
-    private static String hash(String code) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(code.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256을 지원하지 않는 JVM입니다", e);
-        }
     }
 }
