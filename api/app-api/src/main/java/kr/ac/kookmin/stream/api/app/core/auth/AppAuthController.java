@@ -55,6 +55,7 @@ public class AppAuthController implements AppAuthApi {
         return ApiResponse.success(new OAuthLoginResponse(result.tokens().accessToken(), result.name(), result.signUpRequired()));
     }
 
+    // 본문을 먼저 본다. 앱은 웹뷰 쿠키를 보안 저장소로 옮긴 뒤 본문으로 부르는데, Android는 앱 요청에도 웹뷰 쿠키가 실린다.
     // 실패해도 쿠키를 지우지 않는다. 동시 재발급에서 진 쪽이 이긴 쪽의 새 쿠키까지 지우게 된다
     @Override
     @PostMapping("/refresh")
@@ -63,15 +64,17 @@ public class AppAuthController implements AppAuthApi {
         @RequestBody(required = false) TokenRefreshRequest request,
         HttpServletResponse httpResponse
     ) {
-        if (StringUtils.hasText(cookieRefreshToken)) {
-            AuthTokens tokens = tokenRefreshUseCase.refresh(cookieRefreshToken);
-            writeRefreshTokenCookie(httpResponse, tokens.refreshToken());
-            return ApiResponse.success(TokenRefreshResponse.accessTokenOnly(tokens));
+        Optional<String> bodyToken = Optional.ofNullable(request).map(TokenRefreshRequest::refreshToken)
+            .filter(StringUtils::hasText);
+        if (bodyToken.isPresent()) {
+            return ApiResponse.success(TokenRefreshResponse.from(tokenRefreshUseCase.refresh(bodyToken.get())));
         }
-        String bodyToken = Optional.ofNullable(request).map(TokenRefreshRequest::refreshToken)
-            .filter(StringUtils::hasText)
-            .orElseThrow(() -> new BusinessException(RefreshTokenErrorCode.INVALID_REFRESH_TOKEN));
-        return ApiResponse.success(TokenRefreshResponse.from(tokenRefreshUseCase.refresh(bodyToken)));
+        if (!StringUtils.hasText(cookieRefreshToken)) {
+            throw new BusinessException(RefreshTokenErrorCode.INVALID_REFRESH_TOKEN);
+        }
+        AuthTokens tokens = tokenRefreshUseCase.refresh(cookieRefreshToken);
+        writeRefreshTokenCookie(httpResponse, tokens.refreshToken());
+        return ApiResponse.success(TokenRefreshResponse.accessTokenOnly(tokens));
     }
 
     @Override
@@ -81,8 +84,8 @@ public class AppAuthController implements AppAuthApi {
         @RequestBody(required = false) LogoutRequest request,
         HttpServletResponse httpResponse
     ) {
-        Optional.ofNullable(cookieRefreshToken).filter(StringUtils::hasText)
-            .or(() -> Optional.ofNullable(request).map(LogoutRequest::refreshToken).filter(StringUtils::hasText))
+        Optional.ofNullable(request).map(LogoutRequest::refreshToken).filter(StringUtils::hasText)
+            .or(() -> Optional.ofNullable(cookieRefreshToken).filter(StringUtils::hasText))
             .ifPresent(refreshTokenService::revoke);
         cookieWriter.delete(httpResponse, REFRESH_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE_PATH);
         return ApiResponse.success();

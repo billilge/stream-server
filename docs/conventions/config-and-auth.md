@@ -108,11 +108,12 @@ public enum Department {
 
 | 클라이언트 | 리프레시 토큰 받기 | 리프레시 토큰 보내기 |
 | --- | --- | --- |
-| 학생 웹(앱 웹뷰 포함) | HttpOnly 쿠키 `refresh_token`(`Path=/v1/auth`, Refresh Token 수명) | 쿠키 |
+| 학생 웹(브라우저) | HttpOnly 쿠키 `refresh_token`(`Path=/v1/auth`, Refresh Token 수명) | 쿠키 |
+| 학생 앱(웹뷰) | 로그인은 웹뷰 쿠키로 받고 앱이 네이티브로 꺼내 보안 저장소에 옮긴다. 재발급은 응답 본문 | 본문 `refreshToken`(앱이 직접 호출) |
 | 운영진 콘솔 | 응답 본문 | 본문 `refreshToken` |
 
 - 쿠키는 `CookieWriter`(`common-api`)가 쓰고 지운다. 속성은 `auth.cookie.*`(`AUTH_COOKIE_SECURE`·`AUTH_COOKIE_SAME_SITE`·`AUTH_COOKIE_DOMAIN`, `AuthCookieProperties`)이고, 이름·경로·수명은 쿠키를 쓰는 컨트롤러가 정한다
-- 재발급·로그아웃은 리프레시 쿠키가 있으면 쿠키를, 없으면 본문을 쓴다. 재발급이 실패해도 쿠키를 지우지 않는다(동시 재발급에서 진 쪽이 이긴 쪽의 새 쿠키를 지우지 않게)
+- 재발급·로그아웃은 본문에 `refreshToken`이 있으면 본문을, 없으면 리프레시 쿠키를 쓴다. 학생 앱은 웹뷰 쿠키를 보안 저장소로 옮긴 뒤 본문으로 부르는데, Android는 앱 요청에도 웹뷰 쿠키가 실리기 때문이다. 재발급이 실패해도 쿠키를 지우지 않는다(동시 재발급에서 진 쪽이 이긴 쪽의 새 쿠키를 지우지 않게)
 - 쿠키를 쓰므로 CORS는 `allowCredentials`를 켜고 허용 origin을 정확한 값으로 둔다. 쿠키는 `/v1/auth`에만 붙으므로 일반 API는 CSRF 대상이 아니다
 
 ### 4-2. PrincipalProvider

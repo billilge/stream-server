@@ -46,9 +46,9 @@ public interface AppAuthApi {
     @Operation(summary = "토큰 재발급",
         description = """
             리프레시 토큰으로 새 액세스 토큰과 새 리프레시 토큰을 받는다. 요청에 쓴 리프레시 토큰은 지워진다.
-            - 학생 웹: refresh_token 쿠키로 보내고(credentials) 본문은 비운다. 새 accessToken은 본문으로, 새 리프레시 토큰은 쿠키로 받는다(본문 refreshToken은 null)
-            - 운영진 콘솔: 쿠키 없이 본문에 refreshToken을 넣는다. 새 두 토큰을 본문으로 받아 바꿔 저장한다
-            쿠키가 있으면 쿠키를 쓰고 본문은 보지 않는다.
+            - 학생 웹(브라우저): refresh_token 쿠키로 보내고(credentials) 본문은 비운다. 새 accessToken은 본문으로, 새 리프레시 토큰은 쿠키로 받는다(본문 refreshToken은 null)
+            - 학생 앱·운영진 콘솔: 본문에 refreshToken을 넣는다. 새 두 토큰을 본문으로 받아 바꿔 저장한다
+            본문에 refreshToken이 있으면 본문을 쓰고 쿠키는 보지 않는다.
             role·학생회 부서는 회원 정보에서 다시 읽는다. 리프레시 토큰은 발급 후 기본 14일 동안 쓸 수 있다(JWT_REFRESH_TOKEN_EXPIRY).
             없거나 만료됐거나 이미 쓴 토큰, 탈퇴한 회원은 모두 INVALID_REFRESH_TOKEN이며 다시 로그인해야 한다.
             같은 토큰으로 두 번 부르면 뒤의 요청은 실패한다. 웹뷰 여러 개가 동시에 실패하면, 진 쪽은 잠시 뒤 바뀐 쿠키로 한 번 더 부른다.
@@ -63,7 +63,7 @@ public interface AppAuthApi {
     @Operation(summary = "로그아웃",
         description = """
             이 기기의 리프레시 토큰을 지운다. 다른 기기의 로그인은 그대로다.
-            리프레시 토큰은 refresh_token 쿠키(학생 웹) 또는 본문의 refreshToken(운영진 콘솔)으로 보낸다.
+            리프레시 토큰은 refresh_token 쿠키(학생 웹) 또는 본문의 refreshToken(학생 앱·운영진 콘솔)으로 보낸다. 본문이 있으면 본문을 쓴다.
             refresh_token 쿠키를 지우는 응답을 준다. 이미 지워졌거나 없는 토큰이어도 성공으로 응답한다.
             액세스 토큰은 만료될 때까지 남으므로 클라이언트가 저장한 값을 함께 버린다.
             Authorization 헤더는 보지 않는다.""")
